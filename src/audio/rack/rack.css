@@ -1,10 +1,14 @@
 .rack {
-  position: fixed; left: 0; right: 0; bottom: 0; height: 248px; display: flex; flex-direction: column;
+  position: fixed; left: 0; right: 0; bottom: 0; height: var(--rack-h, 248px); display: flex; flex-direction: column;
   background: #16181d; border-top: 1px solid #2c3039;
   font: 11px/1.2 system-ui, sans-serif; color: #c9ced8; user-select: none;
   transition: transform 0.2s ease;
 }
 .rack-closed { transform: translateY(100%); }
+.rack-resize { position: absolute; left: 0; right: 0; top: 0; height: 5px; cursor: ns-resize; z-index: 1; }
+.rack-resize:hover, .rack-resizing .rack-resize { background: #ffb21d55; }
+.rack-closed .rack-resize { display: none; }
+.rack-resizing { cursor: ns-resize; user-select: none; }
 .rack-toggles { position: absolute; bottom: 100%; left: 12px; margin-bottom: -1px; display: flex; gap: 4px; }
 .rack-toggle {
   background: #16181d; color: #ffb21d; border: 1px solid #ffb21d88; border-bottom: none; border-radius: 4px 4px 0 0;
@@ -86,7 +90,7 @@
 .rack-hint { color: #6b7280; }
 /* fixed (not absolute) so the scrolling chain doesn't clip it; it opens above the rack */
 .rack-menu {
-  position: fixed; left: 12px; bottom: 204px; z-index: 2; max-height: calc(100vh - 240px); overflow-y: auto;
+  position: fixed; left: 12px; bottom: calc(var(--rack-h, 248px) - 44px); z-index: 2; max-height: calc(100vh - var(--rack-h, 248px) + 8px); overflow-y: auto;
   display: flex; align-items: flex-start; background: #262a32; border: 1px solid #3d4350; border-radius: 3px;
   box-shadow: 0 6px 20px #0008;
 }

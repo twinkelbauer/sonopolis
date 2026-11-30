@@ -14,6 +14,11 @@ type View = 'devices' | 'mixer'
 let nextUid = 1
 let nextTrackId = 2
 
+const MIN_HEIGHT = 140
+const HEIGHT_KEY = 'rack-height'
+const maxHeight = () => Math.round(window.innerHeight * 0.85)
+const clampHeight = (h: number) => Math.max(MIN_HEIGHT, Math.min(maxHeight(), h))
+
 const newTrack = (id: number): MixTrack => ({ id, name: `Track ${id}`, muted: false, solo: false, volume: 0, pan: 0 })
 
 /**
@@ -28,6 +33,30 @@ export function DeviceRack() {
   const [activeId, setActiveId] = useState(1)
   const [view, setView] = useState<View | null>(null)
   const learning = useModulation((s) => s.learning)
+  const [height, setHeight] = useState(() => clampHeight(Number(localStorage.getItem(HEIGHT_KEY)) || 248))
+
+  useEffect(() => localStorage.setItem(HEIGHT_KEY, String(height)), [height])
+  useEffect(() => {
+    const onResize = () => setHeight(clampHeight)
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [])
+
+  /** Drag the top edge to resize the rack. */
+  function startResize(e: React.PointerEvent) {
+    e.preventDefault()
+    const startY = e.clientY
+    const startH = height
+    const onMove = (ev: PointerEvent) => setHeight(clampHeight(startH + startY - ev.clientY))
+    const onUp = () => {
+      window.removeEventListener('pointermove', onMove)
+      window.removeEventListener('pointerup', onUp)
+      document.body.classList.remove('rack-resizing')
+    }
+    window.addEventListener('pointermove', onMove)
+    window.addEventListener('pointerup', onUp)
+    document.body.classList.add('rack-resizing')
+  }
 
   useEffect(() => {
     if (learning === null) return
@@ -159,7 +188,16 @@ export function DeviceRack() {
   }
 
   return (
-    <div className={`rack ${view ? '' : 'rack-closed'} ${learning !== null ? 'rack-learning' : ''}`}>
+    <div
+      className={`rack ${view ? '' : 'rack-closed'} ${learning !== null ? 'rack-learning' : ''}`}
+      style={{ '--rack-h': `${height}px` } as React.CSSProperties}
+    >
+      <div
+        className="rack-resize"
+        onPointerDown={startResize}
+        onDoubleClick={() => setHeight(clampHeight(248))}
+        title="Drag to resize, double-click to reset"
+      />
       <div className="rack-toggles">
         <button className={`rack-toggle ${view === 'devices' ? 'active' : ''}`} onClick={() => toggleView('devices')}>
           {view === 'devices' ? '▾' : '▴'} Devices{deviceCount > 0 && ` (${deviceCount})`}
