@@ -131,8 +131,46 @@ paths:
                 items: { type: string }
               example: ["traffic lights", "cars"]
 
+  /health:
+    get:
+      summary: Hardware telemetry of the backend host
+      operationId: getHealth
+      description: |
+        Latest sample (taken every 15 s) of memory, CPU load and goroutines. `status` is `warn`
+        when memory is >= 85 % of the container limit (or host RAM), the 1-min load is >= 2x the
+        usable CPUs, or goroutines leak. The server also logs `TELEMETRY WARN ...` lines then.
+      responses:
+        "200":
+          description: All good
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Health" }
+        "503":
+          description: At least one warning; the server may be about to crash
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Health" }
+
 components:
   schemas:
+    Health:
+      type: object
+      required: [status, warnings, sampledAt]
+      properties:
+        status: { type: string, enum: [ok, warn] }
+        warnings: { type: array, items: { type: string } }
+        sampledAt: { type: string, format: date-time }
+        uptimeSec: { type: integer }
+        memUsedMB: { type: number }
+        memLimitMB: { type: number, description: "0 when unknown (e.g. macOS dev)" }
+        memUsedPct: { type: number }
+        memSource: { type: string, enum: [cgroup, host, go-runtime] }
+        goHeapMB: { type: number }
+        load1: { type: number }
+        cpus: { type: integer }
+        goroutines: { type: integer }
+        wsClients: { type: integer }
+        pointsTotal: { type: integer }
     PointInput:
       type: object
       required: [lat, lon, value, label]

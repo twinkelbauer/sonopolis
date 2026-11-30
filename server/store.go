@@ -191,3 +191,9 @@ func (s *Store) Labels() []string {
 	sort.Strings(out)
 	return out
 }
+
+func (s *Store) Count() int {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return len(s.points)
+}

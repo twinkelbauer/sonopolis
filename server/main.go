@@ -23,7 +23,10 @@ func main() {
 	stopSources := startSources(ctx, s)
 	defer stopSources()
 
-	srv := &http.Server{Addr: addr, Handler: routes(s, hub)}
+	tel := NewTelemetry(s, hub)
+	go tel.Run(ctx)
+
+	srv := &http.Server{Addr: addr, Handler: routes(s, hub, tel)}
 	go func() {
 		<-ctx.Done()
 		shutdown, cancel := context.WithTimeout(context.Background(), 3*time.Second)

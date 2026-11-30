@@ -14,7 +14,7 @@ import (
 )
 
 // Routes implement docs/api/openapi.yaml. Keep them in sync with the spec.
-func routes(s *Store, hub *Hub) http.Handler {
+func routes(s *Store, hub *Hub, tel *Telemetry) http.Handler {
 	mux := http.NewServeMux()
 	mux.Handle("GET /ws", hub)
 
@@ -77,6 +77,15 @@ func routes(s *Store, hub *Hub) http.Handler {
 			return
 		}
 		w.WriteHeader(http.StatusNoContent)
+	})
+
+	mux.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) {
+		h := tel.Last()
+		status := http.StatusOK
+		if h.Status != "ok" {
+			status = http.StatusServiceUnavailable
+		}
+		writeJSON(w, status, h)
 	})
 
 	mux.HandleFunc("GET /labels", func(w http.ResponseWriter, r *http.Request) {

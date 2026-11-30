@@ -43,3 +43,7 @@ Points created through `POST /points` get ids `p_<hex>` and live next to the ing
 - Traffic lights: ~700 MQTT msgs/s on the firehose. Lights start as `9` and get a state on their first phase change; only part of the ~20k lanes are active at any time (partial coverage), the rest stay `9`.
 - TLD keeps only a **~7-day rolling history** over HTTP (`/Datastreams(<id>)/Observations`). Anything older must be recorded ourselves.
 - Car counts: history back to **2020** (pre-2026-03 streams are named "... (veraltet)"). New 5-min counts normally arrive ~2-3 min after the interval ends (also 15-min/1h/day/week aggregates exist). The feed has outages: on 2026-11-30 the last count was from 2026-11-29 09:25 UTC (~33 h gap), so check `updatedAt`.
+
+## Telemetry: `GET /health`
+
+`telemetry.go` samples memory (container cgroup limit → host RAM → Go runtime fallback), 1-min load and goroutines every 15 s. On trouble (mem ≥ 85 %, load ≥ 2× CPUs, goroutine leak) it logs `TELEMETRY WARN ...` every sample and `/health` returns **503**; otherwise 200 plus a `TELEMETRY ok` summary line every 10 min. Thresholds are constants at the top of the file. Through nginx: `curl https://<host>/api/health`, logs: `docker compose logs server | grep TELEMETRY`.
