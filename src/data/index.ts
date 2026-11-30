@@ -1,4 +1,5 @@
 import { startMock } from './mock'
+import { startBackendCars } from './sources/backendCars'
 import { startBackendTraffic } from './sources/backendTraffic'
 import { pollDatastream, type DatastreamSource } from './sources/sensorthings'
 
@@ -16,6 +17,9 @@ export function startData() {
   started = true
   startMock(new Set(SOURCES.map((s) => s.signal)))
   SOURCES.forEach(pollDatastream)
-  // Traffic lights from the Go backend (server/). ?source=fake uses the fake feed in visuals/dev instead.
-  if (new URLSearchParams(location.search).get('source') !== 'fake') startBackendTraffic()
+  // Traffic lights and car counts from the Go backend (server/). ?source=fake uses the fake feeds in visuals/dev instead.
+  if (new URLSearchParams(location.search).get('source') !== 'fake') {
+    startBackendTraffic()
+    startBackendCars()
+  }
 }
