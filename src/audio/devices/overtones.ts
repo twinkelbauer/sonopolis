@@ -1,6 +1,7 @@
 import * as Tone from 'tone'
 import { getSignal } from '../../core/signalBus'
 import { SIGNAL_NAMES, type SignalName } from '../../core/signals'
+import { harmony, root as keyRoot } from '../harmony'
 import { db, hz, int, pct } from './format'
 import type { DeviceDef, ParamValue } from './types'
 
@@ -9,6 +10,7 @@ const SOURCES = ['none', ...SIGNAL_NAMES] as const
 /**
  * Additive drone: a fundamental plus its harmonic series. Every harmonic swells on its own slow LFO,
  * so the timbre shimmers like overtone singing or a bowed metal plate. "Follow" lets a signal speed up the shimmer.
+ * Harmony "follow" snaps the fundamental to the shared key root nearest the Pitch knob and glides on key changes.
  */
 export const overtones: DeviceDef = {
   id: 'overtones',
@@ -16,6 +18,7 @@ export const overtones: DeviceDef = {
   description: 'Harmonic series drone with independently shimmering partials',
   kind: 'source',
   params: [
+    { type: 'select', key: 'harmony', label: 'Harmony', options: ['follow', 'manual'], default: 'follow' },
     { type: 'knob', key: 'pitch', label: 'Pitch', min: 30, max: 400, default: 73.4, log: true, format: hz },
     { type: 'knob', key: 'partials', label: 'Partials', min: 2, max: 16, default: 10, format: int },
     { type: 'knob', key: 'tilt', label: 'Tilt', min: 0, max: 1, default: 0.55, format: pct },
@@ -51,16 +54,31 @@ export const overtones: DeviceDef = {
       return s === 'none' ? 1 : 0.3 + 2.2 * getSignal(s as SignalName)
     }
 
-    function apply() {
+    /** Fundamental: the knob as is, or the key root's pitch class in the octave nearest the knob. */
+    function fundamental(knob: number): number {
+      if (v.harmony !== 'follow') return knob
+      const pc = keyRoot() % 12
+      const m = 69 + 12 * Math.log2(knob / 440)
+      return 440 * 2 ** ((pc + 12 * Math.round((m - pc) / 12) - 69) / 12)
+    }
+
+    let lastF0 = 0
+    let lastCount = 0
+
+    function apply(glide = ramp) {
       const n = (k: string) => v[k] as number
       const count = Math.round(n('partials'))
       if (count !== partials.length) build(count)
-      const f0 = n('pitch')
+      const f0 = fundamental(n('pitch'))
+      // retune only on a real change, so frequent knob updates (mappings) don't cut a key glide short
+      const retune = f0 !== lastF0 || count !== lastCount
+      lastF0 = f0
+      lastCount = count
       const nyquist = Tone.getContext().sampleRate / 2
       const speed = n('shimmer') * follow()
       partials.forEach(({ osc, lfo, rate }, i) => {
         const k = i + 1
-        osc.frequency.rampTo(f0 * k, ramp)
+        if (retune) osc.frequency.rampTo(f0 * k, glide)
         // spectral tilt: 1/k^(tilt*2), odd/even balance, silence above nyquist
         let level = (1 / k ** (n('tilt') * 2)) * 0.35
         if (k > 1) level *= k % 2 ? 2 * n('odd') : 2 * (1 - n('odd'))
@@ -77,6 +95,9 @@ export const overtones: DeviceDef = {
     }, 250)
 
     apply()
+    const unsubHarmony = harmony.subscribe((s, prev) => {
+      if (v.harmony === 'follow' && s.root !== prev.root) apply(2)
+    })
 
     return {
       output: out,
@@ -86,6 +107,7 @@ export const overtones: DeviceDef = {
       },
       dispose() {
         clearInterval(poll)
+        unsubHarmony()
         build(0)
         out.dispose()
       },

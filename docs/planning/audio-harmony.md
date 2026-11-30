@@ -8,11 +8,30 @@ Whatever is on screen must sound musical, never random. Moving the map should au
 
 ## The final design in five rules
 
-1. **One key for the whole city: D.** No device picks its own root or scale anymore. A shared store `src/audio/harmony.ts` owns the harmony; every pitched device asks it for notes.
+1. **One key per district (Bezirk), D in Hamburg-Mitte** (changed 2026-12-01, see "Key per district" below). No device picks its own root or scale anymore. A shared store `src/audio/harmony.ts` owns the harmony; every pitched device asks it for notes.
 2. **North/south sets brightness, west/east sets color.** Two map axes, two musical axes, no quadrants and no special center zone.
 3. **The phase sets the register.** Red = bass, amber = mid, green = high.
 4. **The pitch pool is filtered by register.** The bass only plays root and fifth, mid plays chord tones, high plays the pentatonic subset of the mode. Clashes are impossible by construction.
 5. **Changes land on the grid.** Mode and chord changes wait for the next bar and crossfade; nothing switches mid-note.
+
+## Key per district (added 2026-12-01)
+
+The original single key made moving around the map hard to hear: neighboring modes differ by one note, so the whole city sounded alike. Now the district at the map center (`districtAt` from `src/core/districts.ts`) sets the key root; the north/south mode and west/east color bands still apply on top.
+
+| District | Key |
+|---|---|
+| Hamburg-Mitte | D |
+| Eimsbüttel | G |
+| Hamburg-Nord | A |
+| Altona | C |
+| Wandsbek | E |
+| Bergedorf | B |
+| Harburg | F |
+
+- Neighbors sit one step apart on the circle of fifths where possible (C-G-D-A-E-B, F next to C), so most border crossings change one or two notes. Mitte borders everyone, so some of its crossings are bigger steps; that is the audible part.
+- The root stays within D4 -5..+6 semitones, so registers don't jump.
+- A key change follows the same rule as mode changes: held for one bar, lands on the next bar line. Outside Hamburg the last key stays.
+- The Overtone Drone got a Harmony select too (follow: snaps to the key root nearest its Pitch knob, glides 2 s on key changes).
 
 ## 1. North/south: mode brightness
 
@@ -86,7 +105,7 @@ Then the change is applied on the next bar line: bells and bass switch instantly
 
 ```ts
 export interface HarmonyState {
-  root: number         // 62 (D4), fixed
+  root: number         // key root around D4, set by the district at the map center
   modeIndex: number    // 0..4, lydian..aeolian (north/south band)
   colorIndex: number   // 0..3, triad..sus (west/east band)
   chordIndex: 0 | 1    // vamp position, flips every 4 bars
@@ -121,7 +140,7 @@ Tuning by ear after step 2: band count (5 × 4) and vamp length (4 bars) are the
 - **Compass quadrants around the Rathaus.** The densest data sits right at the center, so the four quadrant edges would cross exactly where most lights are. Panning downtown would flip the harmony constantly.
 - **A distinct "center" zone.** Same problem, and it adds a sixth mode with no neighbor logic.
 - **A 4-chord progression per region.** Too busy for sparse, irregular events; it imposes a song on the data. A modal vamp defines the mode better and reads as ambient.
-- **A different root per region.** More dramatic, but crossfades between unrelated keys clash. Same root plus one-note mode steps keeps every transition smooth.
+- **A different root per region.** More dramatic, but crossfades between unrelated keys clash. Same root plus one-note mode steps keeps every transition smooth. *Revisited 2026-12-01: adopted per district with circle-of-fifths neighbors, because the single key made location inaudible.*
 - **Fixed lat/lon band edges.** Coverage is concentrated in the inner city, so most bands would be empty.
 - **Polyphonic sub bass for every red light.** Mud, and inaudible on laptop speakers.
 - **Quantizing all events to the grid.** Breaks the "flash and note at the same moment" rule from the concept and kills the natural drift between intersections.

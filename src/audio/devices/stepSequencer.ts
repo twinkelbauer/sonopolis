@@ -1,6 +1,6 @@
 import * as Tone from 'tone'
 import { clock, onStep } from '../clock'
-import { ROOT, pentatonic } from '../harmony'
+import { ROOT, pentatonic, root as keyRoot } from '../harmony'
 import { getSignal } from '../../core/signalBus'
 import { SIGNAL_NAMES, type SignalName } from '../../core/signals'
 import type { DeviceDef, ParamValue } from './types'
@@ -87,7 +87,7 @@ export const stepSequencer: DeviceDef = {
       const follow = v.harmony === 'follow'
       const p = pentatonic()
       const scale = follow ? [...p, ...p.map((x) => x + 12)] : SCALE
-      const root = follow ? ROOT + 12 * Math.round((n('note') - ROOT) / 12) : Math.round(n('note'))
+      const root = follow ? keyRoot() + 12 * Math.round((n('note') - ROOT) / 12) : Math.round(n('note'))
       const mode = v.mode
       const i =
         mode === 'up' ? hits % scale.length

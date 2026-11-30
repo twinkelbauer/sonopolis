@@ -1,16 +1,42 @@
 import { createStore } from 'zustand/vanilla'
 import { useStore } from 'zustand'
+import { districtAt } from '../core/districts'
 import type { Phase } from '../core/traffic'
 import { viewport } from '../core/viewport'
 import { clock, onStep } from './clock'
 
 /**
- * Shared harmony (docs/planning/audio-harmony.md): one key (D) for the whole city.
- * North/south picks the mode, west/east the chord color, and a two-chord vamp flips every 4 bars.
+ * Shared harmony (docs/planning/audio-harmony.md): each district (Bezirk) has its own key,
+ * north/south picks the mode, west/east the chord color, and a two-chord vamp flips every 4 bars.
  * Pitched devices ask this store for notes instead of choosing their own root or scale.
  */
 
-export const ROOT = 62 // D4
+/** Default key (D4), used outside Hamburg and before the map reports a position. */
+export const ROOT = 62
+
+const NOTE_NAMES = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B']
+
+/**
+ * Key per district as a pitch class. Neighbors sit one step apart on the circle of fifths where possible
+ * (C-G-D-A-E-B, F next to C), so crossing a border changes only a note or two.
+ */
+const DISTRICT_KEYS: Record<string, number> = {
+  'Hamburg-Mitte': 2, // D
+  Eimsbüttel: 7, // G
+  'Hamburg-Nord': 9, // A
+  Altona: 0, // C
+  Wandsbek: 4, // E
+  Bergedorf: 11, // B
+  Harburg: 5, // F
+}
+
+/** Root MIDI note for a map position: the district's key within D4 -5..+6 semitones, so registers stay put. */
+function rootAt(lon: number, lat: number, fallback: number): number {
+  const name = districtAt(lon, lat)
+  const pc = name ? DISTRICT_KEYS[name] : undefined
+  if (pc === undefined) return fallback
+  return ROOT + ((((pc - (ROOT % 12) + 6) % 12) + 12) % 12) - 6
+}
 
 interface Mode {
   name: string
@@ -79,7 +105,7 @@ function withHysteresis(edges: number[], current: number, x: number): number {
 
 const [lon0, lat0] = viewport.getState().center
 export const harmony = createStore<HarmonyState>(() => ({
-  root: ROOT,
+  root: rootAt(lon0, lat0, ROOT),
   modeIndex: LAT_EDGES.length - bandOf(LAT_EDGES, lat0),
   colorIndex: bandOf(LON_EDGES, lon0),
   chordIndex: 0,
@@ -90,6 +116,9 @@ export function useHarmony<T>(sel: (s: HarmonyState) => T): T {
 }
 
 const mode = () => MODES[harmony.getState().modeIndex]
+
+/** Current key root as MIDI note (around D4). */
+export const root = () => harmony.getState().root
 
 /** Semitone offset of a (possibly negative or >7) scale degree in the current mode. */
 function degreeSemis(d: number): number {
@@ -104,15 +133,15 @@ export const pentatonic = () => mode().pentatonic
 
 const chordRootDegree = () => (harmony.getState().chordIndex === 0 ? 0 : mode().vamp)
 
-/** MIDI notes of the current chord including its color, around D4. */
+/** MIDI notes of the current chord including its color, around the key root. */
 export function chordTones(): number[] {
   const r = chordRootDegree()
-  return COLORS[harmony.getState().colorIndex].degrees.map((d) => ROOT + degreeSemis(r + d))
+  return COLORS[harmony.getState().colorIndex].degrees.map((d) => root() + degreeSemis(r + d))
 }
 
 /** Root or fifth of the current chord in octave 2 (D2..C#3, 73..139 Hz). */
 export function bassNote(useFifth: boolean): number {
-  const semis = degreeSemis(chordRootDegree() + (useFifth ? 4 : 0))
+  const semis = root() - ROOT + degreeSemis(chordRootDegree() + (useFifth ? 4 : 0))
   return 38 + (((semis % 12) + 12) % 12)
 }
 
@@ -137,34 +166,39 @@ export function noteFor(id: string, phase: Phase): number {
   const octUp = 12 * ((h >>> 8) % 2)
   if (phase === 'red') return bassNote(h % 2 === 1)
   if (phase === 'amber' || phase === 'redAmber') {
-    const tones = chordTones().map((n) => ((n - ROOT) % 12 + 12) % 12)
-    return ROOT - 12 + tones[h % tones.length] + octUp
+    const tones = chordTones().map((n) => ((n - root()) % 12 + 12) % 12)
+    return root() - 12 + tones[h % tones.length] + octUp
   }
   const p = pentatonic()
-  return ROOT + 12 + p[h % p.length] + octUp
+  return root() + 12 + p[h % p.length] + octUp
 }
 
 export function describe(s: HarmonyState = harmony.getState()): string {
   const m = MODES[s.modeIndex]
-  return `D ${m.name} · ${COLORS[s.colorIndex].name} · ${s.chordIndex === 0 ? 'I' : m.numeral}`
+  return `${NOTE_NAMES[s.root % 12]} ${m.name} · ${COLORS[s.colorIndex].name} · ${s.chordIndex === 0 ? 'I' : m.numeral}`
 }
 
 // --- Band tracking: a change must hold for one bar, then lands on the next bar line. ---
 
-let pending: { modeIndex: number; colorIndex: number } | null = null
+let pending: { root: number; modeIndex: number; colorIndex: number } | null = null
 let bars = 0
 
 function evaluateBands(atBarLine: boolean) {
   const s = harmony.getState()
   const [lon, lat] = viewport.getState().center
   const latBand = withHysteresis(LAT_EDGES, LAT_EDGES.length - s.modeIndex, lat)
-  const target = { modeIndex: LAT_EDGES.length - latBand, colorIndex: withHysteresis(LON_EDGES, s.colorIndex, lon) }
-  const changed = target.modeIndex !== s.modeIndex || target.colorIndex !== s.colorIndex
+  const target = {
+    root: rootAt(lon, lat, s.root),
+    modeIndex: LAT_EDGES.length - latBand,
+    colorIndex: withHysteresis(LON_EDGES, s.colorIndex, lon),
+  }
+  const changed = target.root !== s.root || target.modeIndex !== s.modeIndex || target.colorIndex !== s.colorIndex
   if (!changed) {
     pending = null
     return
   }
-  const held = pending && pending.modeIndex === target.modeIndex && pending.colorIndex === target.colorIndex
+  const held =
+    pending && pending.root === target.root && pending.modeIndex === target.modeIndex && pending.colorIndex === target.colorIndex
   if (held && atBarLine) {
     harmony.setState(target)
     pending = null
@@ -188,7 +222,7 @@ setInterval(() => {
 }, 2500)
 
 harmony.subscribe((s, prev) => {
-  if (s.modeIndex !== prev.modeIndex || s.colorIndex !== prev.colorIndex || s.chordIndex !== prev.chordIndex) {
+  if (s.root !== prev.root || s.modeIndex !== prev.modeIndex || s.colorIndex !== prev.colorIndex || s.chordIndex !== prev.chordIndex) {
     console.info(`[harmony] ${describe(s)}`)
   }
 })
