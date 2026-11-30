@@ -2,6 +2,8 @@
 FROM node:22-alpine
 
 WORKDIR /app
+# Deps come from `npm ci` below; skip scripts/ensure-deps.mjs on `npm run dev`.
+ENV SKIP_ENSURE_DEPS=1
 RUN chown node:node /app
 USER node
 

@@ -1,0 +1,4 @@
+#!/bin/sh
+# Only on branch checkouts ($3 = 1), not single-file checkouts.
+[ "$3" = "1" ] && node scripts/ensure-deps.mjs
+exit 0
