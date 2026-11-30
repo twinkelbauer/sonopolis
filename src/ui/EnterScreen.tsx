@@ -1,7 +1,8 @@
 import { useMemo, useRef, useState } from 'react'
+import * as THREE from 'three'
 import { emitEnter } from '../core/app'
 import { ShaderCanvas } from './fx/ShaderCanvas'
-import { splashRingSpeed, splashRingsFrag } from './fx/splashRings'
+import { CLICK_SLOTS, splashRingSpeed, splashRingsFrag } from './fx/splashRings'
 
 const TITLE = 'Streetlight Symphony'
 const EXIT_MS = 1100
@@ -10,17 +11,38 @@ const EXIT_MS = 1100
 export function EnterScreen({ onEnter }: { onEnter: () => Promise<void> }) {
   const [state, setState] = useState<'idle' | 'loading' | 'leaving' | 'done'>('idle')
   const leavingSince = useRef<number | null>(null)
-  const uniforms = useMemo(() => ({ uBurst: { value: 0 }, uPhase: { value: 0 } }), [])
+  const uniforms = useMemo(
+    () => ({
+      uBurst: { value: 0 },
+      uPhase: { value: 0 },
+      uClicks: { value: Array.from({ length: CLICK_SLOTS }, () => new THREE.Vector3(0, 0, -1e3)) },
+    }),
+    [],
+  )
+  const shaderTime = useRef(0)
+  const nextClick = useRef(0)
 
   if (state === 'done') return null
 
   return (
-    <div className={`enter${state === 'leaving' ? ' enter--leaving' : ''}`}>
+    <div
+      className={`enter${state === 'leaving' ? ' enter--leaving' : ''}`}
+      onPointerDown={(e) => {
+        // Clicking anywhere but the button sends rings out from the click point.
+        if (state !== 'idle' || (e.target as Element).closest('button')) return
+        const rect = e.currentTarget.getBoundingClientRect()
+        const x = (e.clientX - rect.left - rect.width / 2) / rect.height
+        const y = (rect.height / 2 - (e.clientY - rect.top)) / rect.height
+        uniforms.uClicks.value[nextClick.current].set(x, y, shaderTime.current)
+        nextClick.current = (nextClick.current + 1) % CLICK_SLOTS
+      }}
+    >
       <ShaderCanvas
         className="enter__fx"
         fragmentShader={splashRingsFrag}
         uniforms={uniforms}
         onFrame={(u, dt) => {
+          shaderTime.current = u.uTime.value
           if (leavingSince.current !== null) {
             u.uBurst.value = Math.min(1, (performance.now() - leavingSince.current) / EXIT_MS)
           }
