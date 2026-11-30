@@ -3,6 +3,7 @@ import { clock, onStep } from '../clock'
 import { getSignalById, onPhaseChange, type PhaseChange, type SignalKind } from '../../core/traffic'
 import { screenPosition } from '../../core/viewport'
 import { createGateDeduper, GATES, gateGain, voiceFor } from '../gate'
+import { createVoicePool } from '../voicePool'
 import { db, fixed } from './format'
 import type { DeviceDef, ParamValue } from './types'
 
@@ -50,24 +51,45 @@ export const kindPlucks: DeviceDef = {
     const v: Record<string, ParamValue> = { ...initial }
     const out = new Tone.Volume()
 
-    const pans: Record<'car' | 'bell' | 'chime', Tone.Panner> = {
-      car: new Tone.Panner().connect(out),
-      bell: new Tone.Panner().connect(out),
-      chime: new Tone.Panner().connect(out),
-    }
-
-    // Cars: Karplus-Strong plucks. PluckSynth is monophonic, so round-robin a small pool.
+    // Cars: Karplus-Strong plucks. PluckSynth has no release trigger, so round-robin a small pool,
+    // each voice with its own panner.
     const carPool = Array.from({ length: 6 }, () => {
-      const gain = new Tone.Gain(0.8).connect(pans.car)
+      const panner = new Tone.Panner().connect(out)
+      const gain = new Tone.Gain(0.8).connect(panner)
       const synth = new Tone.PluckSynth({ attackNoise: 1, dampening: 2600, resonance: 0.93, release: 1.2 }).connect(gain)
-      return { synth, gain }
+      return { synth, gain, panner }
     })
     let rr = 0
 
-    const bell = new Tone.PolySynth(Tone.FMSynth).connect(pans.bell)
-    bell.maxPolyphony = 16
-    const chime = new Tone.PolySynth(Tone.FMSynth).connect(pans.chime)
-    chime.maxPolyphony = 16
+    // Bikes and pedestrians: FM pools that steal their oldest voice instead of dropping notes.
+    const bells = createVoicePool(6, () => new Tone.FMSynth(), out)
+    const chimes = createVoicePool(6, () => new Tone.FMSynth(), out)
+    // Length reaches a voice right before it plays, only if it changed since that voice's last note.
+    let version = 0
+    const bellTuned = new Array<number>(6).fill(-1)
+    const chimeTuned = new Array<number>(6).fill(-1)
+    const tuneBell = (synth: Tone.FMSynth, i: number) => {
+      if (bellTuned[i] === version) return
+      bellTuned[i] = version
+      const len = v.length as number
+      synth.set({
+        harmonicity: 5,
+        modulationIndex: 3,
+        envelope: { attack: 0.002, decay: 0.5 * len, sustain: 0, release: 0.5 * len },
+        modulationEnvelope: { attack: 0.002, decay: 0.2 * len, sustain: 0, release: 0.3 * len },
+      })
+    }
+    const tuneChime = (synth: Tone.FMSynth, i: number) => {
+      if (chimeTuned[i] === version) return
+      chimeTuned[i] = version
+      const len = v.length as number
+      synth.set({
+        harmonicity: 7.01,
+        modulationIndex: 5,
+        envelope: { attack: 0.002, decay: 2.5 * len, sustain: 0, release: 2.5 * len },
+        modulationEnvelope: { attack: 0.002, decay: 1 * len, sustain: 0, release: 1 * len },
+      })
+    }
 
     const tickVol = new Tone.Volume().connect(out)
     const tickFilter = new Tone.Filter({ type: 'highpass', frequency: 6500 }).connect(tickVol)
@@ -75,18 +97,7 @@ export const kindPlucks: DeviceDef = {
 
     function apply() {
       const len = v.length as number
-      bell.set({
-        harmonicity: 5,
-        modulationIndex: 3,
-        envelope: { attack: 0.002, decay: 0.5 * len, sustain: 0, release: 0.5 * len },
-        modulationEnvelope: { attack: 0.002, decay: 0.2 * len, sustain: 0, release: 0.3 * len },
-      })
-      chime.set({
-        harmonicity: 7.01,
-        modulationIndex: 5,
-        envelope: { attack: 0.002, decay: 2.5 * len, sustain: 0, release: 2.5 * len },
-        modulationEnvelope: { attack: 0.002, decay: 1 * len, sustain: 0, release: 1 * len },
-      })
+      version++
       carPool.forEach((c) => (c.synth.release = 1.2 * len))
       tickVol.volume.rampTo(v.ticks as number, 0.05)
       out.volume.rampTo(v.volume as number, 0.05)
@@ -128,17 +139,16 @@ export const kindPlucks: DeviceDef = {
       const pos = s && screenPosition(s.lon, s.lat)
       const pan = pos ? Math.max(-1, Math.min(1, pos.x)) : 0
 
+      const len = v.length as number
       if (kind === 'car') {
         const c = carPool[rr++ % carPool.length]
-        pans.car.pan.setValueAtTime(pan, time)
+        c.panner.pan.setValueAtTime(pan, time)
         c.gain.gain.setValueAtTime(vel, time)
         c.synth.triggerAttack(freq, time)
       } else if (kind === 'pedestrian') {
-        pans.chime.pan.setValueAtTime(pan, time)
-        chime.triggerAttackRelease(freq, 0.05, time, vel * 0.7)
+        chimes.play({ freq, time, dur: 0.05, vel: vel * 0.7, pan, hold: 5 * len }, tuneChime)
       } else {
-        pans.bell.pan.setValueAtTime(pan, time)
-        bell.triggerAttackRelease(freq, 0.05, time, vel)
+        bells.play({ freq, time, dur: 0.05, vel, pan, hold: len }, tuneBell)
       }
     }
 
@@ -178,8 +188,11 @@ export const kindPlucks: DeviceDef = {
         carPool.forEach((c) => {
           c.synth.dispose()
           c.gain.dispose()
+          c.panner.dispose()
         })
-        ;[bell, chime, tick, tickFilter, tickVol, pans.car, pans.bell, pans.chime, out].forEach((n) => n.dispose())
+        bells.dispose()
+        chimes.dispose()
+        ;[tick, tickFilter, tickVol, out].forEach((n) => n.dispose())
       },
     }
   },

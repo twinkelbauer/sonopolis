@@ -4,8 +4,13 @@ import { setFocusSize } from '../../core/listening'
 import { screenPosition } from '../../core/viewport'
 import { createGateDeduper, GATES, gateGain, SCREEN_FOCUS, voiceFor } from '../gate'
 import { isChordTone, noteFor } from '../harmony'
+import { createVoicePool } from '../voicePool'
 import { db, fixed, int, pct, sec } from './format'
 import type { DeviceDef, ParamValue } from './types'
+
+/** Bell voices; the oldest is stolen when all ring, so bursts never drop notes. */
+const BELL_VOICES = 16
+const PLUCK_VOICES = 8
 
 const SCALES: Record<string, number[]> = {
   pentatonic: [0, 2, 4, 7, 9],
@@ -51,36 +56,47 @@ export const signalBells: DeviceDef = {
   ],
 
   create(initial) {
-    const synth = new Tone.PolySynth(Tone.FMSynth)
-    synth.maxPolyphony = 32
-    const panner = new Tone.Panner()
     const out = new Tone.Volume()
-    synth.chain(panner, out)
+    // Bells steal their oldest voice instead of dropping notes, and every note pans on its own.
+    const bells = createVoicePool(BELL_VOICES, () => new Tone.FMSynth(), out)
     // Amber / red-amber in follow mode: short soft pluck on a chord tone.
-    const pluck = new Tone.PolySynth(Tone.Synth, {
-      oscillator: { type: 'triangle' },
-      envelope: { attack: 0.003, decay: 0.25, sustain: 0, release: 0.2 },
-    }).connect(panner)
-    pluck.maxPolyphony = 16
+    const plucks = createVoicePool(
+      PLUCK_VOICES,
+      () =>
+        new Tone.Synth({
+          oscillator: { type: 'triangle' },
+          envelope: { attack: 0.003, decay: 0.25, sustain: 0, release: 0.2 },
+        }),
+      out,
+    )
 
     const v: Record<string, ParamValue> = { ...initial }
+    const n = (k: string) => v[k] as number
     let recent: number[] = []
     const firstOfGroup = createGateDeduper()
 
-    function apply() {
-      const n = (k: string) => v[k] as number
+    // Timbre knobs reach a voice right before it plays (and only if they changed since its last note),
+    // so a knob mapped at 30 Hz costs nothing and ringing notes keep their envelope.
+    let version = 0
+    const tunedTo = new Array<number>(BELL_VOICES).fill(-1)
+    const tune = (synth: Tone.FMSynth, i: number) => {
+      if (tunedTo[i] === version) return
+      tunedTo[i] = version
+      const decay = n('decay')
       synth.set({
         harmonicity: n('harm'),
         modulationIndex: n('index'),
         // short release so a ring never outlives its decay by much
-        envelope: { attack: 0.002, decay: n('decay'), sustain: 0, release: n('decay') * 0.5 },
-        modulationEnvelope: { attack: 0.002, decay: n('decay') * 0.6, sustain: 0, release: n('decay') * 0.5 },
+        envelope: { attack: 0.002, decay, sustain: 0, release: decay * 0.5 },
+        modulationEnvelope: { attack: 0.002, decay: decay * 0.6, sustain: 0, release: decay * 0.5 },
       })
-      out.volume.rampTo(n('volume'), 0.05)
-      setFocusSize(v.gate === 'screen' ? SCREEN_FOCUS : n('focus'))
     }
+    /** Seconds a bell voice stays busy: decay plus its half-decay release. */
+    const hold = () => n('decay') * 1.5
 
-    apply()
+    const applyGate = () => setFocusSize(v.gate === 'screen' ? SCREEN_FOCUS : n('focus'))
+    out.volume.value = n('volume')
+    applyGate()
 
     const unsubscribe = onPhaseChange((e) => {
       const follow = v.harmony === 'follow'
@@ -97,20 +113,20 @@ export const signalBells: DeviceDef = {
       // Tone.now() adds the 100 ms scheduling lookahead; play on the audio clock itself so the note lands with the flash.
       const t = Tone.immediate() + 0.005
 
+      const s = getSignalById(e.id)
+      const pos = s && screenPosition(s.lon, s.lat)
+      const pan = pos ? pos.x : 0
+
       if (follow) {
-        const s = getSignalById(e.id)
-        const pos = s && screenPosition(s.lon, s.lat)
-        if (pos) panner.pan.setValueAtTime(Math.max(-1, Math.min(1, pos.x)), t)
         const midi = noteFor(voiceFor(v.gate as string, e.id), e.phase)
         const freq = Tone.Frequency(midi, 'midi').toFrequency()
         if (e.phase === 'green') {
           const vel = (isChordTone(midi) ? 0.9 : 0.55) * gain
-          synth.triggerAttackRelease(freq, 0.05, t, vel)
+          bells.play({ freq, time: t, dur: 0.05, vel, pan, hold: hold() }, tune)
           // Shine: octave sparkle on top, like the splash bling
           const shine = v.shine as number
-          if (shine > 0) synth.triggerAttackRelease(freq * 2, 0.05, t + 0.008, vel * shine * 0.5)
-        }
-        else pluck.triggerAttackRelease(freq, 0.1, t, 0.3 * gain)
+          if (shine > 0) bells.play({ freq: freq * 2, time: t + 0.008, dur: 0.05, vel: vel * shine * 0.5, pan, hold: hold() }, tune)
+        } else plucks.play({ freq, time: t, dur: 0.1, vel: 0.3 * gain, pan, hold: 0.5 })
         return
       }
 
@@ -119,24 +135,23 @@ export const signalBells: DeviceDef = {
       const degree = scale[h % scale.length]
       const octave = Math.round(v.octave as number) + ((h >>> 8) % 2) - (e.phase === 'red' ? 1 : 0)
       const midi = 12 * (octave + 1) + degree
-
-      const s = getSignalById(e.id)
-      const pos = s && screenPosition(s.lon, s.lat)
-      // one shared panner: good enough for sparse events, last note wins
-      if (pos) panner.pan.setValueAtTime(Math.max(-1, Math.min(1, pos.x)), t)
-
-      synth.triggerAttackRelease(Tone.Frequency(midi, 'midi').toFrequency(), 0.05, t, (e.phase === 'green' ? 0.8 : 0.35) * gain)
+      const freq = Tone.Frequency(midi, 'midi').toFrequency()
+      bells.play({ freq, time: t, dur: 0.05, vel: (e.phase === 'green' ? 0.8 : 0.35) * gain, pan, hold: hold() }, tune)
     })
 
     return {
       output: out,
       set(key, value) {
         v[key] = value
-        apply()
+        if (key === 'volume') out.volume.rampTo(value as number, 0.05)
+        else if (key === 'gate' || key === 'focus') applyGate()
+        else if (key === 'harm' || key === 'index' || key === 'decay') version++
       },
       dispose() {
         unsubscribe()
-        ;[synth, pluck, panner, out].forEach((node) => node.dispose())
+        bells.dispose()
+        plucks.dispose()
+        out.dispose()
       },
     }
   },
