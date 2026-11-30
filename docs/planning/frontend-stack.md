@@ -15,7 +15,7 @@ So the stack change is mostly about the map library and a second, event-based co
 
 | Concern | Choice | Why |
 | --- | --- | --- |
-| Build / framework | Vite 5 + React 18 + TypeScript (keep) | Already set up, team knows it |
+| Build / framework | Vite + React + TypeScript (keep; upgrade to React 19 / Vite 8 pending team agreement) | Already set up, team knows it |
 | Map | **MapLibre GL JS** via **react-map-gl** (`react-map-gl/maplibre`) | WebGL, fast with thousands of points, free, declarative `<Source>`/`<Layer>` in React, imperative `map` ref when we need it |
 | Basemap | CARTO Dark Matter (`https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json`) | Free vector dark style, no API key; attribution must stay visible |
 | Signal rendering | GeoJSON source + stacked `circle` layers (blurred halo + core), color and pulse via **feature-state** | Feature-state updates are cheap: no re-upload of GeoJSON on every event |
