@@ -9,7 +9,7 @@ import { VIEWPORT_DEBOUNCE_MS } from './config'
  * and registers the screen projector. Returns a handler for the map's onMoveEnd.
  */
 export function useViewportReporter(mapRef: React.RefObject<MapRef | null>) {
-  const timer = useRef<number>()
+  const timer = useRef<number | undefined>(undefined)
 
   const report = useCallback(() => {
     const map = mapRef.current
