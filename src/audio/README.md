@@ -30,6 +30,17 @@ The graph builds on page load and the rack loads the first preset ("Streetlight 
 - `devices/drumKit.ts` ("909 Kit"): TR-909 samples, one step row per drum (BD, SD, CP, HH, OH, LT, RIM, RD), with closed hat choking open hat. Samples stream at runtime from `raw.githubusercontent.com/ritchse/tidal-drum-machines` (jsDelivr rejects that repo for size). Other machines there (TR-808, TR-707, LinnDrum, …) only need a different `BASE` and file names.
 - Param type `steps` (pattern string, `x` = on, `.` = off) renders as a toggle row. Devices can expose `currentStep()` to show a playhead.
 
+## Faust worklet devices
+
+Event-driven voices can run as one Faust-compiled AudioWorklet instead of a bank of Tone nodes: a 16-voice FM bank is one WASM node on the audio thread, nothing is scheduled from the main thread, and every trigger lands sample-accurately on the audio clock.
+
+- **DSP sources:** `faust/dsp/<name>.dsp`. `npm run faust` (or `npm run faust -- bell`) compiles them with faustwasm's own compiler in Node (no Faust install) into `faust/build/<name>/dsp-module.wasm` + `dsp-meta.json`. **Commit those artifacts**; the browser loads only the small `@grame/faustwasm` runtime (its own `faust` vendor chunk), never the 6.8 MB compiler.
+- **Per-voice pan:** Faust's built-in polyphony makes only freq/gate/gain per voice, so the DSPs spell their voices out with `par(i, N, voice(i))` and params `b<i>/freq|gate|gain|pan`. The TypeScript side allocates voices with `voiceAlloc.ts` and sets those paths with a time: `param('b3/gate', 1, t)`.
+- **Device:** `faust/faustDevice.ts` → `faustDevice({ id, name, dsp, params, faustParams, bind })` returns a `DeviceDef`. `faustParams` are knobs that map 1:1 onto Faust params of the same label; `bind(hooks)` gets `param(label, value, time?)` and returns `{ start, set }` (`start` runs once the worklet is live, subscribe to events there). `create()` is synchronous: the device returns a bridge node at once and attaches the worklet when loaded (`faust/loader.ts`); notes before that are dropped, like the 909 kit before its samples.
+- **Bridge:** `faust/bridge.ts`. Tone's wrapper (standardized-audio-context) refuses native nodes in `connect()` and drops outgoing connections of a Gain without a tracked input, so the worklet connects straight into the Gain's native node and a silent `Tone.Signal` keeps the Gain active. It reads two private fields (`rawContext._nativeContext`, `input._nativeAudioNode`) and throws a clear error if they vanish.
+- `devices/signalBellsFaust.ts` ("Signal Bells (Faust)", `faust/dsp/bell.dsp`): same gate, dedupe, harmony and pan logic as `signalBells.ts`, for A/B listening. Once it sounds right it takes over the `signal-bells` id.
+- Licence: `@grame/faustwasm` is LGPL-2.1, used unmodified as a dependency; the compiled wasm is output of our own `.dsp`.
+
 ## Shared harmony
 
 `harmony.ts` implements `docs/planning/audio-harmony.md`: key D everywhere, map center north/south picks the mode (lydian → aeolian), west/east the chord color (triad, add9, 7th, sus2), and a two-chord vamp flips every 4 bars. Band changes need 15% hysteresis plus one held bar and land on a bar line; each change logs `[harmony] ...` to the console. Devices call `noteFor(id, phase)`, `chordTones()`, `bassNote()` or `pentatonic()`. Devices with a **Harmony** select (`signalBells`, `voicing`, `stepSequencer`) follow by default; "manual" restores their own root and scale.

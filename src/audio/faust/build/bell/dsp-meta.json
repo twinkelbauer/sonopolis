@@ -1,0 +1,1235 @@
+{
+    "name": "sonobell",
+    "filename": "bell",
+    "version": "2.95.5",
+    "compile_options": "-lang wasm-i -fpga-mem-th 4 -ct 1 -es 1 -mcd 16 -mdd 1024 -mdy 33 -single -ftz 2",
+    "library_list": [
+        "/usr/share/faust/stdfaust.lib",
+        "/usr/share/faust/oscillators.lib",
+        "/usr/share/faust/signals.lib",
+        "/usr/share/faust/maths.lib",
+        "/usr/share/faust/platform.lib",
+        "/usr/share/faust/basics.lib",
+        "/usr/share/faust/envelopes.lib",
+        "/usr/share/faust/spats.lib",
+        "/usr/share/faust/filters.lib"
+    ],
+    "include_pathnames": [
+        "/faust/user/inc0",
+        "/share/faust",
+        "/share/faust",
+        "/usr/local/share/faust",
+        "/usr/share/faust",
+        "."
+    ],
+    "size": 395376,
+    "inputs": 0,
+    "outputs": 2,
+    "meta": [
+        {
+            "author": "sonopolis"
+        },
+        {
+            "basics.lib/name": "Faust Basic Element Library"
+        },
+        {
+            "basics.lib/version": "1.23.10"
+        },
+        {
+            "compile_options": "-lang wasm-i -fpga-mem-th 4 -ct 1 -es 1 -mcd 16 -mdd 1024 -mdy 33 -single -ftz 2"
+        },
+        {
+            "envelopes.lib/adsre:author": "Julius O. Smith III"
+        },
+        {
+            "envelopes.lib/adsre:licence": "LicenseRef-STK-4.3"
+        },
+        {
+            "envelopes.lib/author": "GRAME"
+        },
+        {
+            "envelopes.lib/copyright": "GRAME"
+        },
+        {
+            "envelopes.lib/license": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception"
+        },
+        {
+            "envelopes.lib/name": "Faust Envelope Library"
+        },
+        {
+            "envelopes.lib/version": "1.3.5"
+        },
+        {
+            "filename": "bell"
+        },
+        {
+            "filters.lib/name": "Faust Filters Library"
+        },
+        {
+            "filters.lib/pole:author": "Julius O. Smith III"
+        },
+        {
+            "filters.lib/pole:copyright": "Copyright (C) 2003-2019 by Julius O. Smith III <jos@ccrma.stanford.edu>"
+        },
+        {
+            "filters.lib/pole:license": "LicenseRef-STK-4.3"
+        },
+        {
+            "filters.lib/version": "1.13.7"
+        },
+        {
+            "maths.lib/author": "GRAME"
+        },
+        {
+            "maths.lib/copyright": "GRAME"
+        },
+        {
+            "maths.lib/license": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception"
+        },
+        {
+            "maths.lib/name": "Faust Math Library"
+        },
+        {
+            "maths.lib/version": "2.9.6"
+        },
+        {
+            "name": "sonobell"
+        },
+        {
+            "oscillators.lib/lf_sawpos:author": "Bart Brouns, revised by Stéphane Letz"
+        },
+        {
+            "oscillators.lib/lf_sawpos:licence": "LicenseRef-STK-4.3"
+        },
+        {
+            "oscillators.lib/name": "Faust Oscillator Library"
+        },
+        {
+            "oscillators.lib/sawN:author": "Julius O. Smith III"
+        },
+        {
+            "oscillators.lib/sawN:license": "LicenseRef-STK-4.3"
+        },
+        {
+            "oscillators.lib/version": "1.9.6"
+        },
+        {
+            "platform.lib/name": "Generic Platform Library"
+        },
+        {
+            "platform.lib/version": "1.3.2"
+        },
+        {
+            "signals.lib/name": "Faust Routing Library"
+        },
+        {
+            "signals.lib/version": "1.8.3"
+        },
+        {
+            "spats.lib/name": "Faust Spatialization Library"
+        },
+        {
+            "spats.lib/version": "1.3.3"
+        }
+    ],
+    "ui": [
+        {
+            "type": "vgroup",
+            "label": "sonobell",
+            "items": [
+                {
+                    "type": "hslider",
+                    "label": "b0/freq",
+                    "varname": "fHslider2",
+                    "shortname": "b0_freq",
+                    "address": "/sonobell/b0_freq",
+                    "index": 262172,
+                    "init": 440,
+                    "min": 20,
+                    "max": 12000,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "b0/gain",
+                    "varname": "fHslider0",
+                    "shortname": "b0_gain",
+                    "address": "/sonobell/b0_gain",
+                    "index": 262144,
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "button",
+                    "label": "b0/gate",
+                    "varname": "fButton0",
+                    "shortname": "b0_gate",
+                    "address": "/sonobell/b0_gate",
+                    "index": 262236
+                },
+                {
+                    "type": "hslider",
+                    "label": "b0/pan",
+                    "varname": "fHslider1",
+                    "shortname": "b0_pan",
+                    "address": "/sonobell/b0_pan",
+                    "index": 262148,
+                    "init": 0.5,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "b1/freq",
+                    "varname": "fHslider8",
+                    "shortname": "b1_freq",
+                    "address": "/sonobell/b1_freq",
+                    "index": 262312,
+                    "init": 440,
+                    "min": 20,
+                    "max": 12000,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "b1/gain",
+                    "varname": "fHslider6",
+                    "shortname": "b1_gain",
+                    "address": "/sonobell/b1_gain",
+                    "index": 262304,
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "button",
+                    "label": "b1/gate",
+                    "varname": "fButton1",
+                    "shortname": "b1_gate",
+                    "address": "/sonobell/b1_gate",
+                    "index": 262332
+                },
+                {
+                    "type": "hslider",
+                    "label": "b1/pan",
+                    "varname": "fHslider7",
+                    "shortname": "b1_pan",
+                    "address": "/sonobell/b1_pan",
+                    "index": 262308,
+                    "init": 0.5,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "b10/freq",
+                    "varname": "fHslider35",
+                    "shortname": "b10_freq",
+                    "address": "/sonobell/b10_freq",
+                    "index": 263104,
+                    "init": 440,
+                    "min": 20,
+                    "max": 12000,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "b10/gain",
+                    "varname": "fHslider33",
+                    "shortname": "b10_gain",
+                    "address": "/sonobell/b10_gain",
+                    "index": 263096,
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "button",
+                    "label": "b10/gate",
+                    "varname": "fButton10",
+                    "shortname": "b10_gate",
+                    "address": "/sonobell/b10_gate",
+                    "index": 263124
+                },
+                {
+                    "type": "hslider",
+                    "label": "b10/pan",
+                    "varname": "fHslider34",
+                    "shortname": "b10_pan",
+                    "address": "/sonobell/b10_pan",
+                    "index": 263100,
+                    "init": 0.5,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "b11/freq",
+                    "varname": "fHslider38",
+                    "shortname": "b11_freq",
+                    "address": "/sonobell/b11_freq",
+                    "index": 263192,
+                    "init": 440,
+                    "min": 20,
+                    "max": 12000,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "b11/gain",
+                    "varname": "fHslider36",
+                    "shortname": "b11_gain",
+                    "address": "/sonobell/b11_gain",
+                    "index": 263184,
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "button",
+                    "label": "b11/gate",
+                    "varname": "fButton11",
+                    "shortname": "b11_gate",
+                    "address": "/sonobell/b11_gate",
+                    "index": 263212
+                },
+                {
+                    "type": "hslider",
+                    "label": "b11/pan",
+                    "varname": "fHslider37",
+                    "shortname": "b11_pan",
+                    "address": "/sonobell/b11_pan",
+                    "index": 263188,
+                    "init": 0.5,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "b12/freq",
+                    "varname": "fHslider41",
+                    "shortname": "b12_freq",
+                    "address": "/sonobell/b12_freq",
+                    "index": 263280,
+                    "init": 440,
+                    "min": 20,
+                    "max": 12000,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "b12/gain",
+                    "varname": "fHslider39",
+                    "shortname": "b12_gain",
+                    "address": "/sonobell/b12_gain",
+                    "index": 263272,
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "button",
+                    "label": "b12/gate",
+                    "varname": "fButton12",
+                    "shortname": "b12_gate",
+                    "address": "/sonobell/b12_gate",
+                    "index": 263300
+                },
+                {
+                    "type": "hslider",
+                    "label": "b12/pan",
+                    "varname": "fHslider40",
+                    "shortname": "b12_pan",
+                    "address": "/sonobell/b12_pan",
+                    "index": 263276,
+                    "init": 0.5,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "b13/freq",
+                    "varname": "fHslider44",
+                    "shortname": "b13_freq",
+                    "address": "/sonobell/b13_freq",
+                    "index": 263368,
+                    "init": 440,
+                    "min": 20,
+                    "max": 12000,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "b13/gain",
+                    "varname": "fHslider42",
+                    "shortname": "b13_gain",
+                    "address": "/sonobell/b13_gain",
+                    "index": 263360,
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "button",
+                    "label": "b13/gate",
+                    "varname": "fButton13",
+                    "shortname": "b13_gate",
+                    "address": "/sonobell/b13_gate",
+                    "index": 263388
+                },
+                {
+                    "type": "hslider",
+                    "label": "b13/pan",
+                    "varname": "fHslider43",
+                    "shortname": "b13_pan",
+                    "address": "/sonobell/b13_pan",
+                    "index": 263364,
+                    "init": 0.5,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "b14/freq",
+                    "varname": "fHslider47",
+                    "shortname": "b14_freq",
+                    "address": "/sonobell/b14_freq",
+                    "index": 263456,
+                    "init": 440,
+                    "min": 20,
+                    "max": 12000,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "b14/gain",
+                    "varname": "fHslider45",
+                    "shortname": "b14_gain",
+                    "address": "/sonobell/b14_gain",
+                    "index": 263448,
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "button",
+                    "label": "b14/gate",
+                    "varname": "fButton14",
+                    "shortname": "b14_gate",
+                    "address": "/sonobell/b14_gate",
+                    "index": 263476
+                },
+                {
+                    "type": "hslider",
+                    "label": "b14/pan",
+                    "varname": "fHslider46",
+                    "shortname": "b14_pan",
+                    "address": "/sonobell/b14_pan",
+                    "index": 263452,
+                    "init": 0.5,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "b15/freq",
+                    "varname": "fHslider50",
+                    "shortname": "b15_freq",
+                    "address": "/sonobell/b15_freq",
+                    "index": 263544,
+                    "init": 440,
+                    "min": 20,
+                    "max": 12000,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "b15/gain",
+                    "varname": "fHslider48",
+                    "shortname": "b15_gain",
+                    "address": "/sonobell/b15_gain",
+                    "index": 263536,
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "button",
+                    "label": "b15/gate",
+                    "varname": "fButton15",
+                    "shortname": "b15_gate",
+                    "address": "/sonobell/b15_gate",
+                    "index": 263564
+                },
+                {
+                    "type": "hslider",
+                    "label": "b15/pan",
+                    "varname": "fHslider49",
+                    "shortname": "b15_pan",
+                    "address": "/sonobell/b15_pan",
+                    "index": 263540,
+                    "init": 0.5,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "b2/freq",
+                    "varname": "fHslider11",
+                    "shortname": "b2_freq",
+                    "address": "/sonobell/b2_freq",
+                    "index": 262400,
+                    "init": 440,
+                    "min": 20,
+                    "max": 12000,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "b2/gain",
+                    "varname": "fHslider9",
+                    "shortname": "b2_gain",
+                    "address": "/sonobell/b2_gain",
+                    "index": 262392,
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "button",
+                    "label": "b2/gate",
+                    "varname": "fButton2",
+                    "shortname": "b2_gate",
+                    "address": "/sonobell/b2_gate",
+                    "index": 262420
+                },
+                {
+                    "type": "hslider",
+                    "label": "b2/pan",
+                    "varname": "fHslider10",
+                    "shortname": "b2_pan",
+                    "address": "/sonobell/b2_pan",
+                    "index": 262396,
+                    "init": 0.5,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "b3/freq",
+                    "varname": "fHslider14",
+                    "shortname": "b3_freq",
+                    "address": "/sonobell/b3_freq",
+                    "index": 262488,
+                    "init": 440,
+                    "min": 20,
+                    "max": 12000,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "b3/gain",
+                    "varname": "fHslider12",
+                    "shortname": "b3_gain",
+                    "address": "/sonobell/b3_gain",
+                    "index": 262480,
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "button",
+                    "label": "b3/gate",
+                    "varname": "fButton3",
+                    "shortname": "b3_gate",
+                    "address": "/sonobell/b3_gate",
+                    "index": 262508
+                },
+                {
+                    "type": "hslider",
+                    "label": "b3/pan",
+                    "varname": "fHslider13",
+                    "shortname": "b3_pan",
+                    "address": "/sonobell/b3_pan",
+                    "index": 262484,
+                    "init": 0.5,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "b4/freq",
+                    "varname": "fHslider17",
+                    "shortname": "b4_freq",
+                    "address": "/sonobell/b4_freq",
+                    "index": 262576,
+                    "init": 440,
+                    "min": 20,
+                    "max": 12000,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "b4/gain",
+                    "varname": "fHslider15",
+                    "shortname": "b4_gain",
+                    "address": "/sonobell/b4_gain",
+                    "index": 262568,
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "button",
+                    "label": "b4/gate",
+                    "varname": "fButton4",
+                    "shortname": "b4_gate",
+                    "address": "/sonobell/b4_gate",
+                    "index": 262596
+                },
+                {
+                    "type": "hslider",
+                    "label": "b4/pan",
+                    "varname": "fHslider16",
+                    "shortname": "b4_pan",
+                    "address": "/sonobell/b4_pan",
+                    "index": 262572,
+                    "init": 0.5,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "b5/freq",
+                    "varname": "fHslider20",
+                    "shortname": "b5_freq",
+                    "address": "/sonobell/b5_freq",
+                    "index": 262664,
+                    "init": 440,
+                    "min": 20,
+                    "max": 12000,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "b5/gain",
+                    "varname": "fHslider18",
+                    "shortname": "b5_gain",
+                    "address": "/sonobell/b5_gain",
+                    "index": 262656,
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "button",
+                    "label": "b5/gate",
+                    "varname": "fButton5",
+                    "shortname": "b5_gate",
+                    "address": "/sonobell/b5_gate",
+                    "index": 262684
+                },
+                {
+                    "type": "hslider",
+                    "label": "b5/pan",
+                    "varname": "fHslider19",
+                    "shortname": "b5_pan",
+                    "address": "/sonobell/b5_pan",
+                    "index": 262660,
+                    "init": 0.5,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "b6/freq",
+                    "varname": "fHslider23",
+                    "shortname": "b6_freq",
+                    "address": "/sonobell/b6_freq",
+                    "index": 262752,
+                    "init": 440,
+                    "min": 20,
+                    "max": 12000,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "b6/gain",
+                    "varname": "fHslider21",
+                    "shortname": "b6_gain",
+                    "address": "/sonobell/b6_gain",
+                    "index": 262744,
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "button",
+                    "label": "b6/gate",
+                    "varname": "fButton6",
+                    "shortname": "b6_gate",
+                    "address": "/sonobell/b6_gate",
+                    "index": 262772
+                },
+                {
+                    "type": "hslider",
+                    "label": "b6/pan",
+                    "varname": "fHslider22",
+                    "shortname": "b6_pan",
+                    "address": "/sonobell/b6_pan",
+                    "index": 262748,
+                    "init": 0.5,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "b7/freq",
+                    "varname": "fHslider26",
+                    "shortname": "b7_freq",
+                    "address": "/sonobell/b7_freq",
+                    "index": 262840,
+                    "init": 440,
+                    "min": 20,
+                    "max": 12000,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "b7/gain",
+                    "varname": "fHslider24",
+                    "shortname": "b7_gain",
+                    "address": "/sonobell/b7_gain",
+                    "index": 262832,
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "button",
+                    "label": "b7/gate",
+                    "varname": "fButton7",
+                    "shortname": "b7_gate",
+                    "address": "/sonobell/b7_gate",
+                    "index": 262860
+                },
+                {
+                    "type": "hslider",
+                    "label": "b7/pan",
+                    "varname": "fHslider25",
+                    "shortname": "b7_pan",
+                    "address": "/sonobell/b7_pan",
+                    "index": 262836,
+                    "init": 0.5,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "b8/freq",
+                    "varname": "fHslider29",
+                    "shortname": "b8_freq",
+                    "address": "/sonobell/b8_freq",
+                    "index": 262928,
+                    "init": 440,
+                    "min": 20,
+                    "max": 12000,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "b8/gain",
+                    "varname": "fHslider27",
+                    "shortname": "b8_gain",
+                    "address": "/sonobell/b8_gain",
+                    "index": 262920,
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "button",
+                    "label": "b8/gate",
+                    "varname": "fButton8",
+                    "shortname": "b8_gate",
+                    "address": "/sonobell/b8_gate",
+                    "index": 262948
+                },
+                {
+                    "type": "hslider",
+                    "label": "b8/pan",
+                    "varname": "fHslider28",
+                    "shortname": "b8_pan",
+                    "address": "/sonobell/b8_pan",
+                    "index": 262924,
+                    "init": 0.5,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "b9/freq",
+                    "varname": "fHslider32",
+                    "shortname": "b9_freq",
+                    "address": "/sonobell/b9_freq",
+                    "index": 263016,
+                    "init": 440,
+                    "min": 20,
+                    "max": 12000,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "b9/gain",
+                    "varname": "fHslider30",
+                    "shortname": "b9_gain",
+                    "address": "/sonobell/b9_gain",
+                    "index": 263008,
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "button",
+                    "label": "b9/gate",
+                    "varname": "fButton9",
+                    "shortname": "b9_gate",
+                    "address": "/sonobell/b9_gate",
+                    "index": 263036
+                },
+                {
+                    "type": "hslider",
+                    "label": "b9/pan",
+                    "varname": "fHslider31",
+                    "shortname": "b9_pan",
+                    "address": "/sonobell/b9_pan",
+                    "index": 263012,
+                    "init": 0.5,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "decay",
+                    "varname": "fHslider5",
+                    "shortname": "decay",
+                    "address": "/sonobell/decay",
+                    "index": 262268,
+                    "init": 1.2,
+                    "min": 0.05,
+                    "max": 6,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "harm",
+                    "varname": "fHslider3",
+                    "shortname": "harm",
+                    "address": "/sonobell/harm",
+                    "index": 262176,
+                    "init": 3.01,
+                    "min": 0.5,
+                    "max": 8,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "index",
+                    "varname": "fHslider4",
+                    "shortname": "index",
+                    "address": "/sonobell/index",
+                    "index": 262216,
+                    "init": 8,
+                    "min": 0,
+                    "max": 30,
+                    "step": 0.1
+                },
+                {
+                    "type": "hslider",
+                    "label": "p0/freq",
+                    "varname": "fHslider51",
+                    "shortname": "p0_freq",
+                    "address": "/sonobell/p0_freq",
+                    "index": 263628,
+                    "init": 440,
+                    "min": 20,
+                    "max": 12000,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "p0/gain",
+                    "varname": "fHslider52",
+                    "shortname": "p0_gain",
+                    "address": "/sonobell/p0_gain",
+                    "index": 263632,
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "button",
+                    "label": "p0/gate",
+                    "varname": "fButton16",
+                    "shortname": "p0_gate",
+                    "address": "/sonobell/p0_gate",
+                    "index": 280072
+                },
+                {
+                    "type": "hslider",
+                    "label": "p0/pan",
+                    "varname": "fHslider53",
+                    "shortname": "p0_pan",
+                    "address": "/sonobell/p0_pan",
+                    "index": 263636,
+                    "init": 0.5,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "p1/freq",
+                    "varname": "fHslider54",
+                    "shortname": "p1_freq",
+                    "address": "/sonobell/p1_freq",
+                    "index": 280112,
+                    "init": 440,
+                    "min": 20,
+                    "max": 12000,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "p1/gain",
+                    "varname": "fHslider55",
+                    "shortname": "p1_gain",
+                    "address": "/sonobell/p1_gain",
+                    "index": 280116,
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "button",
+                    "label": "p1/gate",
+                    "varname": "fButton17",
+                    "shortname": "p1_gate",
+                    "address": "/sonobell/p1_gate",
+                    "index": 296540
+                },
+                {
+                    "type": "hslider",
+                    "label": "p1/pan",
+                    "varname": "fHslider56",
+                    "shortname": "p1_pan",
+                    "address": "/sonobell/p1_pan",
+                    "index": 280120,
+                    "init": 0.5,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "p2/freq",
+                    "varname": "fHslider57",
+                    "shortname": "p2_freq",
+                    "address": "/sonobell/p2_freq",
+                    "index": 296576,
+                    "init": 440,
+                    "min": 20,
+                    "max": 12000,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "p2/gain",
+                    "varname": "fHslider58",
+                    "shortname": "p2_gain",
+                    "address": "/sonobell/p2_gain",
+                    "index": 296580,
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "button",
+                    "label": "p2/gate",
+                    "varname": "fButton18",
+                    "shortname": "p2_gate",
+                    "address": "/sonobell/p2_gate",
+                    "index": 313004
+                },
+                {
+                    "type": "hslider",
+                    "label": "p2/pan",
+                    "varname": "fHslider59",
+                    "shortname": "p2_pan",
+                    "address": "/sonobell/p2_pan",
+                    "index": 296584,
+                    "init": 0.5,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "p3/freq",
+                    "varname": "fHslider60",
+                    "shortname": "p3_freq",
+                    "address": "/sonobell/p3_freq",
+                    "index": 313040,
+                    "init": 440,
+                    "min": 20,
+                    "max": 12000,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "p3/gain",
+                    "varname": "fHslider61",
+                    "shortname": "p3_gain",
+                    "address": "/sonobell/p3_gain",
+                    "index": 313044,
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "button",
+                    "label": "p3/gate",
+                    "varname": "fButton19",
+                    "shortname": "p3_gate",
+                    "address": "/sonobell/p3_gate",
+                    "index": 329468
+                },
+                {
+                    "type": "hslider",
+                    "label": "p3/pan",
+                    "varname": "fHslider62",
+                    "shortname": "p3_pan",
+                    "address": "/sonobell/p3_pan",
+                    "index": 313048,
+                    "init": 0.5,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "p4/freq",
+                    "varname": "fHslider63",
+                    "shortname": "p4_freq",
+                    "address": "/sonobell/p4_freq",
+                    "index": 329504,
+                    "init": 440,
+                    "min": 20,
+                    "max": 12000,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "p4/gain",
+                    "varname": "fHslider64",
+                    "shortname": "p4_gain",
+                    "address": "/sonobell/p4_gain",
+                    "index": 329508,
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "button",
+                    "label": "p4/gate",
+                    "varname": "fButton20",
+                    "shortname": "p4_gate",
+                    "address": "/sonobell/p4_gate",
+                    "index": 345932
+                },
+                {
+                    "type": "hslider",
+                    "label": "p4/pan",
+                    "varname": "fHslider65",
+                    "shortname": "p4_pan",
+                    "address": "/sonobell/p4_pan",
+                    "index": 329512,
+                    "init": 0.5,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "p5/freq",
+                    "varname": "fHslider66",
+                    "shortname": "p5_freq",
+                    "address": "/sonobell/p5_freq",
+                    "index": 345968,
+                    "init": 440,
+                    "min": 20,
+                    "max": 12000,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "p5/gain",
+                    "varname": "fHslider67",
+                    "shortname": "p5_gain",
+                    "address": "/sonobell/p5_gain",
+                    "index": 345972,
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "button",
+                    "label": "p5/gate",
+                    "varname": "fButton21",
+                    "shortname": "p5_gate",
+                    "address": "/sonobell/p5_gate",
+                    "index": 362396
+                },
+                {
+                    "type": "hslider",
+                    "label": "p5/pan",
+                    "varname": "fHslider68",
+                    "shortname": "p5_pan",
+                    "address": "/sonobell/p5_pan",
+                    "index": 345976,
+                    "init": 0.5,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "p6/freq",
+                    "varname": "fHslider69",
+                    "shortname": "p6_freq",
+                    "address": "/sonobell/p6_freq",
+                    "index": 362432,
+                    "init": 440,
+                    "min": 20,
+                    "max": 12000,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "p6/gain",
+                    "varname": "fHslider70",
+                    "shortname": "p6_gain",
+                    "address": "/sonobell/p6_gain",
+                    "index": 362436,
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "button",
+                    "label": "p6/gate",
+                    "varname": "fButton22",
+                    "shortname": "p6_gate",
+                    "address": "/sonobell/p6_gate",
+                    "index": 378860
+                },
+                {
+                    "type": "hslider",
+                    "label": "p6/pan",
+                    "varname": "fHslider71",
+                    "shortname": "p6_pan",
+                    "address": "/sonobell/p6_pan",
+                    "index": 362440,
+                    "init": 0.5,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "p7/freq",
+                    "varname": "fHslider72",
+                    "shortname": "p7_freq",
+                    "address": "/sonobell/p7_freq",
+                    "index": 378896,
+                    "init": 440,
+                    "min": 20,
+                    "max": 12000,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "p7/gain",
+                    "varname": "fHslider73",
+                    "shortname": "p7_gain",
+                    "address": "/sonobell/p7_gain",
+                    "index": 378900,
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "button",
+                    "label": "p7/gate",
+                    "varname": "fButton23",
+                    "shortname": "p7_gate",
+                    "address": "/sonobell/p7_gate",
+                    "index": 395324
+                },
+                {
+                    "type": "hslider",
+                    "label": "p7/pan",
+                    "varname": "fHslider74",
+                    "shortname": "p7_pan",
+                    "address": "/sonobell/p7_pan",
+                    "index": 378904,
+                    "init": 0.5,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                }
+            ]
+        }
+    ]
+}

@@ -19,6 +19,7 @@ import { shruti } from './shruti'
 import { signal } from './signal'
 import { signalBass } from './signalBass'
 import { signalBells } from './signalBells'
+import { signalBellsFaust } from './signalBellsFaust'
 import { stepSequencer } from './stepSequencer'
 import { tapeLoops } from './tapeLoops'
 import type { DeviceDef } from './types'
@@ -36,6 +37,7 @@ export const DEVICES: DeviceDef[] = [
   noise,
   granular,
   signalBells,
+  signalBellsFaust,
   signalBass,
   shruti,
   overtones,
