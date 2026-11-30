@@ -132,7 +132,7 @@ const FRAG = /* glsl */ `
     float tailLen = mix(1.0, 14.0, c.y);
     float tail = gap >= 0.0 ? exp(-gap / tailLen * 2.5) * 0.8 : 0.0;
     // Standing cars glow a bit brighter (brake lights).
-    return vec2((head + tail) * mix(1.5, 1.0, c.y), c.y);
+    return vec2((head + tail) * mix(1.15, 1.0, c.y), c.y);
   }
 
   // Returns (brightness, speed factor of the brightest car).
@@ -465,7 +465,6 @@ export function createTrafficFlowLayer(settings: TrafficFlowSettings): CustomLay
         }
       }
     }
-    console.error('STOPDBG', segs, sigIndex.size, stop.filter((v, i) => i % 4 === 1 && v >= 0).length / 4, stop.filter((v, i) => i % 4 === 3 && v >= 0).length / 4)
     if (!segs) return
 
     const geo = new THREE.BufferGeometry()
