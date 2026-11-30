@@ -1,6 +1,7 @@
 import { ColumnLayer } from '@deck.gl/layers'
 import type { TrafficSignal } from '../../core/traffic'
 import { ADDITIVE, phaseRgb, type DeckLayerFactory } from '../map/deck'
+import { heard } from './focus'
 
 /**
  * A thin beam of light shoots up from a signal when it changes phase, then sinks back.
@@ -8,7 +9,7 @@ import { ADDITIVE, phaseRgb, type DeckLayerFactory } from '../map/deck'
  */
 export const PulseColumns: DeckLayerFactory = (ctx) => {
   // Bikes ripple (PulseRings) and pedestrians sparkle (PulseSparkles) instead.
-  const pulsing = ctx.signals.filter((d) => (d.kind === 'car' || d.kind === 'other') && ctx.pulse(d.id) > 0.02)
+  const pulsing = ctx.signals.filter((d) => (d.kind === 'car' || d.kind === 'other') && ctx.pulse(d.id) > 0.02 && heard(d.id))
   if (!pulsing.length) return null
 
   return new ColumnLayer<TrafficSignal>({

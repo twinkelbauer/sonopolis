@@ -16,6 +16,7 @@
 - `layers/PulseColumns.ts`: a beam of light rises from a car signal on phase change (best seen with the map tilted).
 - `layers/PulseRings.ts`: bike signals ripple a thin ring outward on phase change.
 - `layers/PulseSparkles.ts`: pedestrian signals flash a short four-pointed star on phase change.
+- `layers/FocusRings.ts`: a thin ring around each intersection in the listening focus (`core/listening.ts`); `layers/Signals.ts` dims lights outside it while zoomed in enough for sound.
 - **New layer:** create `layers/<Name>.ts` exporting a `DeckLayerFactory` (`(ctx) => deck layer(s) | null`), then add one line to `layers/index.ts`.
 - MapLibre is pinned to 5.x: deck.gl 9.4's MapLibre integration reads internals that MapLibre 6 removed.
 - `dev/fakeTraffic.ts`: fake lights around the Rathaus so the map works before real data. Active only with `?source=fake`; the default is the live backend.

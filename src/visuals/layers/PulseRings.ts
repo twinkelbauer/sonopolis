@@ -1,10 +1,11 @@
 import { ScatterplotLayer } from '@deck.gl/layers'
 import type { TrafficSignal } from '../../core/traffic'
 import { ADDITIVE, phaseRgb, type DeckLayerFactory } from '../map/deck'
+import { heard } from './focus'
 
 /** Bike signals: a thin ring ripples outward on each phase change and fades. */
 export const PulseRings: DeckLayerFactory = (ctx) => {
-  const pulsing = ctx.signals.filter((d) => d.kind === 'bike' && ctx.pulse(d.id) > 0.02)
+  const pulsing = ctx.signals.filter((d) => d.kind === 'bike' && ctx.pulse(d.id) > 0.02 && heard(d.id))
   if (!pulsing.length) return null
   const s = Math.min(1.6, Math.max(0.35, (ctx.zoom - 11) / 4)) * ctx.glowScale
 

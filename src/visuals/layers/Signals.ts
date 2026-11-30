@@ -2,6 +2,7 @@ import { IconLayer, ScatterplotLayer } from '@deck.gl/layers'
 import type { SignalKind, TrafficSignal } from '../../core/traffic'
 import { ADDITIVE, phaseRgb, type DeckLayerFactory } from '../map/deck'
 import { closeUpMix } from '../three/closeUp'
+import { listening } from '../../core/listening'
 
 /**
  * Traffic lights: a soft additive glow sprite (grows and brightens on each phase change)
@@ -39,6 +40,9 @@ const KIND_STYLE: Record<SignalKind, { glow: number; flare: number; alpha: numbe
   other: { glow: 18, flare: 60, alpha: 55, core: 2 },
 }
 
+/** Brightness of lights outside the listening focus while sound is active, so you can see what you hear. */
+const OUT_OF_FOCUS = 0.22
+
 /** Smaller at overview zooms, bigger close up. */
 const zoomScale = (zoom: number) => Math.min(1.6, Math.max(0.35, (zoom - 11) / 4))
 
@@ -48,6 +52,8 @@ export const Signals: DeckLayerFactory = (ctx) => {
   if (keep <= 0) return null
   const s = zoomScale(ctx.zoom) * ctx.glowScale
   const pos = (d: TrafficSignal) => [d.lon, d.lat] as [number, number]
+  const { active, gains, version } = listening.getState()
+  const lit = (d: TrafficSignal) => (!active || gains.has(d.id) ? 1 : OUT_OF_FOCUS)
 
   return [
     new IconLayer<TrafficSignal>({
@@ -61,7 +67,7 @@ export const Signals: DeckLayerFactory = (ctx) => {
       getSize: (d) => (KIND_STYLE[d.kind].glow + KIND_STYLE[d.kind].flare * ctx.pulse(d.id)) * s,
       getColor: (d) => {
         const a = KIND_STYLE[d.kind].alpha
-        return [...phaseRgb(d.phase), (a + (255 - a) * ctx.pulse(d.id)) * keep]
+        return [...phaseRgb(d.phase), (a + (255 - a) * ctx.pulse(d.id)) * keep * lit(d)]
       },
       billboard: true,
       parameters: ADDITIVE,
@@ -73,8 +79,8 @@ export const Signals: DeckLayerFactory = (ctx) => {
       getPosition: pos,
       radiusUnits: 'pixels',
       getRadius: (d) => (KIND_STYLE[d.kind].core + 2 * ctx.pulse(d.id)) * s,
-      getFillColor: (d) => [...phaseRgb(d.phase), 240 * keep],
-      updateTriggers: { getRadius: ctx.frame, getFillColor: [ctx.phaseVersion, keep] },
+      getFillColor: (d) => [...phaseRgb(d.phase), 240 * keep * lit(d)],
+      updateTriggers: { getRadius: ctx.frame, getFillColor: [ctx.phaseVersion, keep, version] },
     }),
   ]
 }

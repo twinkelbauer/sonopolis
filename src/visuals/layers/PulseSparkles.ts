@@ -1,6 +1,7 @@
 import { IconLayer } from '@deck.gl/layers'
 import type { TrafficSignal } from '../../core/traffic'
 import { ADDITIVE, phaseRgb, type DeckLayerFactory } from '../map/deck'
+import { heard } from './focus'
 
 /** Four-pointed star: two thin stretched glows plus a bright center. White so getColor can tint it. */
 function makeStarSprite(size = 128): string {
@@ -34,7 +35,7 @@ const STAR_MAPPING = { star: { x: 0, y: 0, width: 128, height: 128, mask: true }
 
 /** Pedestrian signals: a short, sharp star flash on each phase change. */
 export const PulseSparkles: DeckLayerFactory = (ctx) => {
-  const pulsing = ctx.signals.filter((d) => d.kind === 'pedestrian' && ctx.pulse(d.id) > 0.05)
+  const pulsing = ctx.signals.filter((d) => d.kind === 'pedestrian' && ctx.pulse(d.id) > 0.05 && heard(d.id))
   if (!pulsing.length) return null
   const s = Math.min(1.6, Math.max(0.35, (ctx.zoom - 11) / 4)) * ctx.glowScale
   // pulse^3 makes the flash about three times shorter than the shared decay.
