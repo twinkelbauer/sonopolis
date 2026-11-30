@@ -1,16 +1,15 @@
 import * as Tone from 'tone'
+import { WAVES, db, hz, pct } from './format'
 import type { DeviceDef, ParamValue } from './types'
 
-const WAVES = ['sine', 'triangle', 'sawtooth', 'square'] as const
 const TARGETS = ['pitch', 'filter', 'amp'] as const
-
-const hz = (v: number) => (v >= 1000 ? `${(v / 1000).toFixed(1)}k` : v >= 10 ? v.toFixed(0) : v.toFixed(2)) + ' Hz'
 
 /** Drone oscillator → lowpass → amp, with one LFO that modulates pitch, filter cutoff or amplitude. */
 export const lfoSynth: DeviceDef = {
   id: 'lfo-synth',
   name: 'LFO Synth',
   description: 'Drone oscillator modulated by an LFO',
+  kind: 'source',
   params: [
     { type: 'select', key: 'wave', label: 'Wave', options: WAVES, default: 'sawtooth' },
     { type: 'knob', key: 'pitch', label: 'Pitch', min: 30, max: 1000, default: 110, log: true, format: hz },
@@ -19,8 +18,8 @@ export const lfoSynth: DeviceDef = {
     { type: 'select', key: 'lfoWave', label: 'LFO', options: WAVES, default: 'sine' },
     { type: 'select', key: 'target', label: 'Target', options: TARGETS, default: 'filter' },
     { type: 'knob', key: 'rate', label: 'Rate', min: 0.05, max: 20, default: 0.5, log: true, format: hz },
-    { type: 'knob', key: 'depth', label: 'Depth', min: 0, max: 1, default: 0.5, format: (v) => `${Math.round(v * 100)} %` },
-    { type: 'knob', key: 'volume', label: 'Volume', min: -48, max: 0, default: -14, format: (v) => `${v.toFixed(1)} dB` },
+    { type: 'knob', key: 'depth', label: 'Depth', min: 0, max: 1, default: 0.5, format: pct },
+    { type: 'knob', key: 'volume', label: 'Volume', min: -48, max: 0, default: -14, format: db },
   ],
   displays: [
     { type: 'lfo', wave: 'lfoWave', rate: 'rate', depth: 'depth', target: 'target' },

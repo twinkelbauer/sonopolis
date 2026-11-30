@@ -38,6 +38,10 @@
 .device-power.on { background: #ffb21d; box-shadow: 0 0 5px #ffb21d88; }
 .device-close { background: none; border: none; color: #8a909c; font-size: 15px; line-height: 1; cursor: pointer; padding: 0 2px; }
 .device-close:hover { color: #fff; }
+.device-move { background: none; border: none; color: #6b7280; font-size: 8px; line-height: 1; cursor: pointer; padding: 0 1px; }
+.device-move:hover:not(:disabled) { color: #fff; }
+.device-move:disabled { opacity: 0.3; cursor: default; }
+.device-effect .device-header { background: #2c3340; }
 .device-body { display: flex; align-items: center; gap: 4px; padding: 6px 8px; flex: 1; }
 .device-displays { display: flex; gap: 4px; padding: 6px 8px 0; }
 .display { background: #1b1e24; border: 1px solid #343944; border-radius: 2px; }
@@ -64,10 +68,16 @@
 }
 .rack-add:hover { border-color: #ffb21d; color: #ffb21d; }
 .rack-hint { color: #6b7280; }
+/* fixed (not absolute) so the scrolling chain doesn't clip it; it opens above the rack */
 .rack-menu {
-  position: absolute; left: 8px; bottom: calc(50% + 24px); min-width: 220px; z-index: 1;
-  display: flex; flex-direction: column; background: #262a32; border: 1px solid #3d4350; border-radius: 3px;
+  position: fixed; left: 12px; bottom: 204px; z-index: 2; max-height: calc(100vh - 240px); overflow-y: auto;
+  display: flex; align-items: flex-start; background: #262a32; border: 1px solid #3d4350; border-radius: 3px;
   box-shadow: 0 6px 20px #0008;
+}
+.rack-menu-group { display: flex; flex-direction: column; width: 240px; }
+.rack-menu-group + .rack-menu-group { border-left: 1px solid #3d4350; }
+.rack-menu-heading {
+  padding: 7px 10px 4px; color: #ffb21d; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; font-size: 10px;
 }
 .rack-menu button {
   display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left;

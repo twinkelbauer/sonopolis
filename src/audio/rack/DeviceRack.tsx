@@ -23,14 +23,38 @@ interface Track {
 }
 
 /**
- * Live audio side. Device → channel gain (on/off, fades) → track bus (mute) → master FX.
+ * One device in a track's serial chain:
+ *   in ─┬─ bypass ───────────────┬─ out → next slot (or track bus)
+ *       └─ device.input → output ─ wet ┘
+ * Sources have no input; their bypass stays open so upstream audio passes and the source mixes on top.
+ * Effects crossfade wet ↔ bypass when switched on/off.
+ */
+interface Slot {
+  inst: DeviceInstance
+  kind: DeviceDef['kind']
+  in: Tone.Gain
+  out: Tone.Gain
+  wet: Tone.Gain
+  bypass: Tone.Gain
+  /** Scope/spectrum analysers, fed from the device's own (wet) output. */
+  taps: Taps
+}
+
+/**
+ * Live audio side. Per track: slot → slot → … → track bus (mute) → master FX.
  * Kept outside React so sound keeps running no matter which tab is shown.
  */
-const liveDevices = new Map<number, { inst: DeviceInstance; channel: Tone.Gain; taps: Taps }>()
+const liveDevices = new Map<number, Slot>()
+/** Device order per track, mirrored from React state so async adds can relink correctly. */
+const chainOrder = new Map<number, number[]>()
 const trackBuses = new Map<number, Tone.Gain>()
 let nextUid = 1
 let nextTrackId = 2
 const FADE = 0.08
+const MENU_GROUPS = [
+  { kind: 'source', label: 'Sources' },
+  { kind: 'effect', label: 'Effects' },
+] as const
 
 async function getBus(trackId: number) {
   const master = await getMasterInput()
@@ -42,14 +66,56 @@ async function getBus(trackId: number) {
   return bus
 }
 
+function createSlot(def: DeviceDef, values: Record<string, ParamValue>, taps: Taps): Slot {
+  const inst = def.create(values)
+  const slot: Slot = {
+    inst,
+    kind: def.kind,
+    in: new Tone.Gain(1),
+    out: new Tone.Gain(1),
+    wet: new Tone.Gain(0),
+    bypass: new Tone.Gain(1),
+    taps,
+  }
+  slot.in.connect(slot.bypass)
+  slot.bypass.connect(slot.out)
+  if (inst.input) slot.in.connect(inst.input)
+  inst.output.connect(slot.wet)
+  slot.wet.connect(slot.out)
+  slot.wet.fan(taps.wave, taps.fft)
+  setSlotOn(slot, true)
+  return slot
+}
+
+function setSlotOn(slot: Slot, on: boolean) {
+  slot.wet.gain.rampTo(on ? 1 : 0, FADE)
+  if (slot.kind === 'effect') slot.bypass.gain.rampTo(on ? 0 : 1, FADE)
+}
+
+/** Wire the track's slots in order: out[i] → in[i+1], last → track bus. */
+function relink(trackId: number) {
+  const bus = trackBuses.get(trackId)
+  if (!bus) return
+  const slots = (chainOrder.get(trackId) ?? []).map((uid) => liveDevices.get(uid)).filter((s): s is Slot => !!s)
+  slots.forEach((s, i) => {
+    s.out.disconnect()
+    s.out.connect(slots[i + 1]?.in ?? bus)
+  })
+}
+
+function setOrder(trackId: number, uids: number[]) {
+  chainOrder.set(trackId, uids)
+  relink(trackId)
+}
+
 function disposeDevice(uid: number) {
   const slot = liveDevices.get(uid)
   if (!slot) return
   liveDevices.delete(uid)
-  slot.channel.gain.rampTo(0, FADE)
+  slot.out.gain.rampTo(0, FADE)
   setTimeout(() => {
     slot.inst.dispose()
-    slot.channel.dispose()
+    ;[slot.in, slot.out, slot.wet, slot.bypass].forEach((n) => n.dispose())
     slot.taps.wave.dispose()
     slot.taps.fft.dispose()
   }, FADE * 1000 + 100)
@@ -81,6 +147,7 @@ export function DeviceRack() {
   function removeTrack(track: Track) {
     if (tracks.length === 1) return
     track.devices.forEach((d) => disposeDevice(d.uid))
+    chainOrder.delete(track.id)
     const bus = trackBuses.get(track.id)
     if (bus) {
       trackBuses.delete(track.id)
@@ -110,15 +177,11 @@ export function DeviceRack() {
     const values = Object.fromEntries(def.params.map((p) => [p.key, p.default]))
     const taps = createTaps()
     updateTrack(trackId, (t) => ({ ...t, devices: [...t.devices, { uid, def, values, on: true, taps }] }))
+    chainOrder.set(trackId, [...(chainOrder.get(trackId) ?? []), uid])
 
-    const bus = await getBus(trackId)
-    const inst = def.create(values)
-    const channel = new Tone.Gain(0)
-    inst.output.connect(channel)
-    channel.connect(bus)
-    channel.fan(taps.wave, taps.fft)
-    channel.gain.rampTo(1, FADE)
-    liveDevices.set(uid, { inst, channel, taps })
+    await getBus(trackId)
+    liveDevices.set(uid, createSlot(def, values, taps))
+    relink(trackId)
   }
 
   function setParam(uid: number, key: string, value: ParamValue) {
@@ -127,13 +190,32 @@ export function DeviceRack() {
   }
 
   function toggleDevice(d: RackDevice) {
-    liveDevices.get(d.uid)?.channel.gain.rampTo(d.on ? 0 : 1, FADE)
+    const slot = liveDevices.get(d.uid)
+    if (slot) setSlotOn(slot, !d.on)
     updateDevice(d.uid, (x) => ({ ...x, on: !x.on }))
   }
 
   function removeDevice(uid: number) {
-    updateTrack(active.id, (t) => ({ ...t, devices: t.devices.filter((d) => d.uid !== uid) }))
+    const devices = active.devices.filter((d) => d.uid !== uid)
+    updateTrack(active.id, (t) => ({ ...t, devices }))
+    setOrder(
+      active.id,
+      devices.map((d) => d.uid),
+    )
     disposeDevice(uid)
+  }
+
+  /** Swap a device with its left (-1) or right (+1) neighbour. */
+  function moveDevice(index: number, dir: -1 | 1) {
+    const j = index + dir
+    if (j < 0 || j >= active.devices.length) return
+    const devices = [...active.devices]
+    ;[devices[index], devices[j]] = [devices[j], devices[index]]
+    updateTrack(active.id, (t) => ({ ...t, devices }))
+    setOrder(
+      active.id,
+      devices.map((d) => d.uid),
+    )
   }
 
   return (
@@ -190,8 +272,8 @@ export function DeviceRack() {
       </div>
 
       <div className={`rack-chain ${active.muted ? 'track-muted' : ''}`}>
-        {active.devices.map((d) => (
-          <div key={d.uid} className={`device ${d.on ? '' : 'device-off'}`}>
+        {active.devices.map((d, i) => (
+          <div key={d.uid} className={`device device-${d.def.kind} ${d.on ? '' : 'device-off'}`}>
             <div className="device-header">
               <button
                 className={`device-power ${d.on ? 'on' : ''}`}
@@ -199,6 +281,17 @@ export function DeviceRack() {
                 onClick={() => toggleDevice(d)}
               />
               <span className="device-name">{d.def.name}</span>
+              <button className="device-move" title="Move left" disabled={i === 0} onClick={() => moveDevice(i, -1)}>
+                ◀
+              </button>
+              <button
+                className="device-move"
+                title="Move right"
+                disabled={i === active.devices.length - 1}
+                onClick={() => moveDevice(i, 1)}
+              >
+                ▶
+              </button>
               <button className="device-close" title="Remove" onClick={() => removeDevice(d.uid)}>
                 ×
               </button>
@@ -230,11 +323,16 @@ export function DeviceRack() {
           {active.devices.length === 0 && <span className="rack-hint">Add a device to {active.name}</span>}
           {menuOpen && (
             <div className="rack-menu">
-              {DEVICES.map((def) => (
-                <button key={def.id} onClick={() => addDevice(def)}>
-                  <b>{def.name}</b>
-                  <span>{def.description}</span>
-                </button>
+              {MENU_GROUPS.map((g) => (
+                <div key={g.kind} className="rack-menu-group">
+                  <div className="rack-menu-heading">{g.label}</div>
+                  {DEVICES.filter((def) => def.kind === g.kind).map((def) => (
+                    <button key={def.id} onClick={() => addDevice(def)}>
+                      <b>{def.name}</b>
+                      <span>{def.description}</span>
+                    </button>
+                  ))}
+                </div>
               ))}
             </div>
           )}

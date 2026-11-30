@@ -35,8 +35,13 @@ export type DisplaySpec =
       mod?: { depth: string; octaves: number; when?: { key: string; equals: string } }
     }
 
-/** A running device. Its output goes into the rack channel, then into the master FX chain. */
+/**
+ * A running device inside a track's serial chain (left → right).
+ * Effects get the upstream signal on `input`. Sources have no input: the rack passes upstream audio
+ * around them and mixes their `output` on top.
+ */
 export interface DeviceInstance {
+  input?: Tone.ToneAudioNode
   output: Tone.ToneAudioNode
   set(key: string, value: ParamValue): void
   dispose(): void
@@ -47,6 +52,8 @@ export interface DeviceDef {
   id: string
   name: string
   description: string
+  /** 'source' makes sound, 'effect' processes the signal coming from the left (and must set `input`). */
+  kind: 'source' | 'effect'
   params: ParamSpec[]
   displays?: DisplaySpec[]
   create(values: Record<string, ParamValue>): DeviceInstance
