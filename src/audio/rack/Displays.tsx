@@ -151,7 +151,7 @@ function curve(ctx: Ctx, mag: Float32Array, color: string, fill?: string) {
 }
 
 function drawFilter(ctx: Ctx, s: Extract<DisplaySpec, { type: 'filter' }>, v: Values, lfo: number) {
-  const type = s.filterType ?? 'lowpass'
+  const type = ((s.typeKey && (v[s.typeKey] as BiquadFilterType)) || s.filterType) ?? 'lowpass'
   const base = v[s.cutoff] as number
   const q = v[s.reso] as number
   freqGrid(ctx)

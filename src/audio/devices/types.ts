@@ -33,6 +33,8 @@ export type DisplaySpec =
       cutoff: string
       reso: string
       filterType?: BiquadFilterType
+      /** Param key of a select holding the filter type (overrides `filterType`). */
+      typeKey?: string
       /** Animates the cutoff with the device's 'lfo' display: ±octaves × value of the `depth` param. */
       mod?: { depth: string; octaves: number; when?: { key: string; equals: string } }
     }

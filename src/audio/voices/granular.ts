@@ -3,7 +3,7 @@ import { getSignal } from '../../core/signalBus'
 import type { Voice } from './types'
 
 /** Render a soft detuned chord into a buffer, so we need no sample files. Swap for a real sample in public/samples/. */
-async function renderSource(): Promise<Tone.ToneAudioBuffer> {
+export async function renderSource(): Promise<Tone.ToneAudioBuffer> {
   return Tone.Offline(() => {
     const notes = ['D3', 'A3', 'E4', 'F#4']
     notes.forEach((n, i) => {
