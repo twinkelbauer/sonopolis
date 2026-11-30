@@ -1,4 +1,4 @@
-import { emitPhaseChange, getSignalById, setTrafficSignals, type Phase, type TrafficSignal } from '../../core/traffic'
+import { emitPhaseChange, getSignalById, setTrafficSignals, type Phase, type SignalKind, type TrafficSignal } from '../../core/traffic'
 import { viewport, type Bounds } from '../../core/viewport'
 import { BACKEND_WS_URL } from './backendUrl'
 
@@ -21,8 +21,12 @@ interface Point {
   lon: number
   value: number
   label: string
+  kind?: string
   updatedAt: string
 }
+
+const KINDS: SignalKind[] = ['car', 'bike', 'pedestrian', 'other']
+const asKind = (k?: string): SignalKind => (KINDS.includes(k as SignalKind) ? (k as SignalKind) : 'other')
 
 type ServerMessage =
   | { type: 'snapshot'; points: Point[] }
@@ -46,7 +50,7 @@ const toSignal = (p: Point): TrafficSignal => ({
   id: p.id,
   lon: p.lon,
   lat: p.lat,
-  kind: 'other', // TLD lanes don't say car/bike/pedestrian at this level yet
+  kind: asKind(p.kind),
   phase: decodePhase(p.value),
 })
 
