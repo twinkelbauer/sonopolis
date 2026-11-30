@@ -80,7 +80,8 @@ export const PRESETS: Preset[] = [
           { device: 'light-clicks', values: { gate: 'screen', decay: 0.5, red: 0.6, shine: 0.35, volume: -8 } },
           // a quarter-note echo that follows the BPM, softer than the dry click so the flash stays the event
           { device: 'delay', values: { mode: 'ping-pong', sync: '4n', feedback: 0.3, damp: 6000, mix: 0.28 } },
-          { device: 'reverb', values: { decay: 1.5, mix: 0.15 } },
+          // after the delay, so the echoes bloom into the room too; the dry click's start stays sharp
+          { device: 'reverb', values: { decay: 3, mix: 0.3 } },
         ],
       },
       // red thuds the moment it flashes, off the beat if need be: tight beats groovy here
