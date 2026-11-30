@@ -1,4 +1,5 @@
 import * as Tone from 'tone'
+import { startClock } from './clock'
 import { createFxChain } from './fx/chain'
 import { VOICES } from './voices'
 
@@ -27,5 +28,6 @@ export async function startAudio() {
     voices.forEach((v) => v.update())
   }, 50)
 
+  startClock()
   console.info('[audio] started')
 }

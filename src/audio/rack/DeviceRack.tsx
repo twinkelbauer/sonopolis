@@ -3,8 +3,10 @@ import * as Tone from 'tone'
 import { DEVICES } from '../devices'
 import type { DeviceDef, DeviceInstance, ParamValue } from '../devices/types'
 import { getMasterInput } from '../engine'
+import { ClockControls } from './ClockControls'
 import { Displays, createTaps, type Taps } from './Displays'
 import { Knob } from './Knob'
+import { StepGrid } from './StepGrid'
 import './rack.css'
 
 interface RackDevice {
@@ -269,6 +271,7 @@ export function DeviceRack() {
         <button className="rack-tab rack-tab-add" title="Add track" onClick={addTrack}>
           +
         </button>
+        <ClockControls />
       </div>
 
       <div className={`rack-chain ${active.muted ? 'track-muted' : ''}`}>
@@ -297,9 +300,21 @@ export function DeviceRack() {
               </button>
             </div>
             <Displays specs={d.def.displays} values={d.values} taps={d.taps} />
+            {d.def.params.map(
+              (p) =>
+                p.type === 'steps' && (
+                  <div key={p.key} className="device-steps">
+                    <StepGrid
+                      value={d.values[p.key] as string}
+                      onChange={(v) => setParam(d.uid, p.key, v)}
+                      position={() => liveDevices.get(d.uid)?.inst.currentStep?.() ?? -1}
+                    />
+                  </div>
+                ),
+            )}
             <div className="device-body">
               {d.def.params.map((p) =>
-                p.type === 'knob' ? (
+                p.type === 'steps' ? null : p.type === 'knob' ? (
                   <Knob key={p.key} spec={p} value={d.values[p.key] as number} onChange={(v) => setParam(d.uid, p.key, v)} />
                 ) : (
                   <label key={p.key} className="chooser">

@@ -12,6 +12,15 @@ Signal flow: `voices/* + rack devices → fx/chain.ts (filter → FeedbackDelay 
 - **Displays:** every device automatically gets a live oscilloscope and spectrum of its output (analysers tapped off its rack channel). A device can also declare data-only `displays` (`DisplaySpec` in `devices/types.ts`): `lfo` (a scrolling LFO shape) and `filter` (frequency response, optionally animated by the LFO). `rack/Displays.tsx` draws them. Add new display types there.
 - `devices/lfoSynth.ts`: drone oscillator → lowpass → amp, with an LFO targeting pitch, filter or amp.
 - Rack devices connect to `getMasterInput()` from `engine.ts`.
+- `devices/stepSequencer.ts`: 16-step grid on the global clock with a built-in synth (pluck, bass, bell, kick, hat). Notes walk a minor pentatonic scale. "Density" can let a signal thin out the hits. Use it for rhythm when no data source delivers events.
+- Param type `steps` (pattern string, `x` = on, `.` = off) renders as a toggle row. Devices can expose `currentStep()` to show a playhead.
+
+## Global clock
+
+`clock.ts` wraps Tone's Transport and ticks every 16th note. It starts with `startAudio()`. Play/stop and BPM live in the rack's tab bar.
+
+- Audio: `onStep((step, time) => ...)`, then always schedule at `time`.
+- UI: `useClock((s) => s.step)` stays in sync with what you hear.
 
 ## Always-on voices
 

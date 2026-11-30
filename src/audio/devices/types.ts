@@ -16,6 +16,8 @@ export type ParamSpec =
       format?: (v: number) => string
     }
   | { type: 'select'; key: string; label: string; options: readonly string[]; default: string }
+  /** Step grid. Value is a string with one char per step: 'x' = on, '.' = off. Rendered as a row of toggles. */
+  | { type: 'steps'; key: string; label: string; default: string }
 
 /**
  * Describes a live visualisation. Like ParamSpec, these hold only data: the rack draws them
@@ -45,6 +47,8 @@ export interface DeviceInstance {
   output: Tone.ToneAudioNode
   set(key: string, value: ParamValue): void
   dispose(): void
+  /** Optional playhead for 'steps' params (index into the pattern, -1 = none). Polled by the rack on each clock step. */
+  currentStep?(): number
 }
 
 /** A device type that shows up in the rack's "+" menu. */

@@ -30,6 +30,21 @@
 .rack-tab-count { background: #313641; border-radius: 7px; padding: 1px 5px; font-size: 10px; color: #c9ced8; }
 .rack-tab-add { font-size: 14px; padding: 0 10px; }
 
+.clock { display: flex; align-items: center; gap: 6px; margin-left: auto; padding-left: 12px; color: #8a909c; flex: none; }
+.clock-beat { width: 7px; height: 7px; border-radius: 50%; background: #3d4350; }
+.clock-beat.on { background: #ffb21d; box-shadow: 0 0 5px #ffb21d; }
+.clock-play { background: #1d2027; color: #e7ebf2; border: 1px solid #3d4350; border-radius: 2px; font-size: 10px; width: 22px; height: 18px; padding: 0; cursor: pointer; }
+.clock-play:hover { border-color: #ffb21d; }
+.clock-bpm { width: 44px; background: #1b1e24; color: #e7ebf2; border: 1px solid #3d4350; border-radius: 2px; font: inherit; padding: 1px 3px; }
+
+.device-steps { padding: 6px 8px 0; }
+.steps { display: flex; gap: 2px; }
+.step { width: 16px; height: 16px; padding: 0; border-radius: 2px; border: 1px solid #3d4350; background: #1b1e24; cursor: pointer; }
+.step.beat { border-color: #5a6170; }
+.step.on { background: #ffb21d; border-color: #ffb21d; }
+.step.now { box-shadow: 0 0 0 1px #e7ebf2; }
+.step.on.now { background: #ffd27a; }
+
 .device { display: flex; flex-direction: column; background: #262a32; border: 1px solid #343944; border-radius: 3px; flex: none; }
 .device-off .device-body { opacity: 0.35; }
 .device-header { display: flex; align-items: center; gap: 6px; padding: 3px 6px; background: #313641; border-bottom: 1px solid #3d4350; }
