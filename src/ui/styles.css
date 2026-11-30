@@ -71,3 +71,33 @@ html, body, #root { margin: 0; height: 100%; background: #05070c; color: #dfe8f5
   .enter h1 span, .enter p, .enter button { animation: enter-fade 0.6s ease forwards; }
   .enter button::before, .enter button::after { animation: none; opacity: 0; }
 }
+
+/* Legal corner (GitHub, Impressum, Datenschutz): top left, above the splash. */
+.legal-links {
+  position: fixed; top: 0.6rem; left: 0.8rem; z-index: 20; display: flex; gap: 0.9rem;
+  font: 11px/1 system-ui, sans-serif; letter-spacing: 0.04em;
+}
+.legal-links a, .legal-links button {
+  color: rgba(255, 255, 255, 0.45); background: none; border: 0; padding: 0; cursor: pointer;
+  font: inherit; text-decoration: none; transition: color 0.2s;
+}
+.legal-links a:hover, .legal-links button:hover { color: #fff; }
+.legal-modal {
+  position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center;
+  background: rgba(0, 0, 0, 0.6); backdrop-filter: blur(6px); padding: 1rem;
+}
+.legal-modal article {
+  position: relative; max-width: 640px; max-height: 85vh; overflow-y: auto; padding: 1.6rem 1.8rem;
+  background: #111018; color: #ddd; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 10px;
+  font: 14px/1.55 system-ui, sans-serif;
+}
+.legal-modal h2 { margin: 0 0 0.8rem; color: #fff; }
+.legal-modal h3 { margin: 1.2rem 0 0.3rem; font-size: 14px; color: #fff; }
+.legal-modal p, .legal-modal ul { margin: 0.3rem 0; }
+.legal-modal a { color: #9e6bff; }
+.legal-modal__close {
+  position: absolute; top: 0.6rem; right: 0.8rem; background: none; border: 0; color: #aaa;
+  font-size: 22px; cursor: pointer;
+}
+.legal-modal__close:hover { color: #fff; }
+.legal-modal__meta { margin-top: 1.2rem; font-size: 12px; color: #888; }

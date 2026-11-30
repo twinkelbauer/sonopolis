@@ -5,6 +5,7 @@ import { startData } from './data'
 import { isEnabled } from './flags'
 import { DebugPanel } from './ui/DebugPanel'
 import { EnterScreen } from './ui/EnterScreen'
+import { Legal } from './ui/Legal'
 import { Scene } from './visuals/Scene'
 
 /** Wiring only. Teams work inside their folders, not here. */
@@ -20,6 +21,7 @@ export function App() {
       {isEnabled('debug') && <DebugPanel />}
       {isEnabled('rack') && <DeviceRack />}
       <EnterScreen onEnter={startAudio} />
+      <Legal />
     </>
   )
 }
