@@ -1,0 +1,28 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Context
+
+Sonopolis is a hackathon project built by a team of 4 people working in parallel. Speed beats ceremony. The codebase is just starting; there is no build, lint, or test setup yet. Update this file once a stack is chosen.
+
+## Repository layout
+
+- `docs/`: project documentation.
+- `docs/planning/`: hackathon planning (ideas, scope, task splits, decisions). Check here first for what is being built and who owns what; record new decisions here.
+
+## Git workflow (trunk-based, always on `main`)
+
+This overrides the default "commit/push only when asked" behavior: the team has durably authorized committing and pushing.
+
+- Work directly on `main`. No feature branches, no pull requests.
+- Commit small, self-contained changes often and push immediately after each commit.
+- Before pushing, always sync: `git pull --rebase origin main`, then `git push origin main`.
+- If the push is rejected because someone else pushed first, pull with rebase again and retry.
+- Resolve conflicts automatically without asking:
+  - Read both sides and merge them so that both teammates' changes survive. Never blindly take `--ours`/`--theirs` or drop someone else's work.
+  - For generated files (lockfiles, build output), regenerate them instead of hand-merging.
+  - After resolving, `git add` the files and `git rebase --continue`, then push.
+  - Only stop and ask if the two changes are semantically incompatible (e.g. both rewrote the same function to do different things).
+- Never force-push to `main` and never rewrite already-pushed history.
+- Do not commit secrets, `.env` files, or IDE folders (`.idea/`).
