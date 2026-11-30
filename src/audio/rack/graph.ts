@@ -6,14 +6,12 @@ import type { Taps } from './Displays'
 /**
  * Live audio side of the rack, kept outside React so sound keeps running no matter what is shown.
  *
- * A chain is an ordered list of device slots wired left → right into a destination node:
- *   - track chains (`t<id>`) end in the track bus (mute) → master FX
- *   - mixer chains (`m<uid>.<n>`) end in a channel strip (volume, pan, mute) → the mixer device's output
+ * Per track (chain key `t<id>`): slot → slot → … → channel strip (volume, pan, mute, meter) → master FX.
  *
  * One slot:
- *   in ─┬─ bypass ───────────────┬─ out → next slot (or chain destination)
+ *   in ─┬─ bypass ───────────────┬─ out → next slot (or the track's strip)
  *       └─ device.input → output ─ wet ┘
- * Sources and mixers have no input: their bypass stays open so upstream audio passes and they mix on top.
+ * Sources have no input: their bypass stays open so upstream audio passes and they mix on top.
  * Effects crossfade wet ↔ bypass when switched on/off.
  */
 export interface Slot {
@@ -27,42 +25,42 @@ export interface Slot {
   taps: Taps
 }
 
-interface Strip {
-  channel: Tone.Channel
-  meter: Tone.Meter
-  mixer: number
+export interface StripParams {
+  /** dB; at or below MIN_DB the track is silent. */
+  volume: number
+  /** -1 (left) .. 1 (right) */
+  pan: number
+  mute: boolean
 }
 
 export const FADE = 0.08
+export const MIN_DB = -48
 
 const slots = new Map<number, Slot>()
 /** Device order per chain, mirrored from React state so async adds can relink correctly. */
 const order = new Map<string, number[]>()
-const dests = new Map<string, Tone.ToneAudioNode>()
-const trackBuses = new Map<string, Tone.Gain>()
-const strips = new Map<string, Strip>()
+const strips = new Map<string, { channel: Tone.Channel; meter: Tone.Meter }>()
+/** Latest mixer settings per track, also for tracks whose strip doesn't exist yet. */
+const stripParams = new Map<string, StripParams>()
 
 export const trackChain = (trackId: number) => `t${trackId}`
 export const getSlot = (uid: number) => slots.get(uid)
 
-/** Resolves once audio is running and the chain has somewhere to go. */
+/** Resolves once audio is running and the track's channel strip exists. */
 export async function ready(chain: string) {
   const master = await getMasterInput()
-  if (chain.startsWith('t') && !trackBuses.has(chain)) {
-    const bus = new Tone.Gain(1).connect(master)
-    trackBuses.set(chain, bus)
-    setDest(chain, bus)
-  }
-}
-
-function setDest(chain: string, node: Tone.ToneAudioNode) {
-  dests.set(chain, node)
+  if (strips.has(chain)) return
+  const channel = new Tone.Channel().connect(master)
+  const meter = new Tone.Meter({ normalRange: true, smoothing: 0.8 })
+  channel.connect(meter)
+  strips.set(chain, { channel, meter })
+  applyStrip(chain)
   relink(chain)
 }
 
-/** Wire the chain's slots in order: out[i] → in[i+1], last → destination. */
+/** Wire the chain's slots in order: out[i] → in[i+1], last → the track's strip. */
 function relink(chain: string) {
-  const dest = dests.get(chain)
+  const dest = strips.get(chain)?.channel
   if (!dest) return
   const list = (order.get(chain) ?? []).map((uid) => slots.get(uid)).filter((s): s is Slot => !!s)
   list.forEach((s, i) => {
@@ -109,9 +107,7 @@ export function setSlotOn(uid: number, on: boolean) {
   if (slot.kind === 'effect') slot.bypass.gain.rampTo(on ? 0 : 1, FADE)
 }
 
-/** Disposes a device. Mixers take their strips and everything in them along. */
 export function disposeDevice(uid: number) {
-  strips.forEach((s, key) => s.mixer === uid && removeStrip(key))
   const slot = slots.get(uid)
   if (!slot) return
   slots.delete(uid)
@@ -124,51 +120,32 @@ export function disposeDevice(uid: number) {
   }, FADE * 1000 + 100)
 }
 
-function disposeChain(chain: string) {
-  ;(order.get(chain) ?? []).forEach(disposeDevice)
-  order.delete(chain)
-  dests.delete(chain)
+// --- track strips (mixer) ---
+
+export function setStrip(chain: string, p: StripParams) {
+  stripParams.set(chain, p)
+  applyStrip(chain)
 }
 
-// --- tracks ---
-
-export function setTrackMuted(chain: string, muted: boolean) {
-  trackBuses.get(chain)?.gain.rampTo(muted ? 0 : 1, FADE)
-}
-
-export function disposeTrack(chain: string) {
-  disposeChain(chain)
-  const bus = trackBuses.get(chain)
-  if (!bus) return
-  trackBuses.delete(chain)
-  setTimeout(() => bus.dispose(), FADE * 1000 + 200)
-}
-
-// --- mixer strips ---
-
-/** Adds a channel strip to a mixer device. Its chain plays into the strip, the strip into the mixer's output. */
-export async function createStrip(chain: string, mixerUid: number) {
-  await getMasterInput() // the mixer's own slot is created once audio runs
-  const mixer = slots.get(mixerUid)
-  if (!mixer) return
-  const channel = new Tone.Channel()
-  const meter = new Tone.Meter({ normalRange: true, smoothing: 0.8 })
-  channel.connect(mixer.inst.output)
-  channel.connect(meter)
-  strips.set(chain, { channel, meter, mixer: mixerUid })
-  setDest(chain, channel)
-}
-
-export function setStrip(chain: string, p: { volume: number; pan: number; mute: boolean }) {
+function applyStrip(chain: string) {
   const s = strips.get(chain)
-  if (!s) return
-  s.channel.volume.rampTo(p.volume <= -48 ? -100 : p.volume, 0.05)
+  const p = stripParams.get(chain)
+  if (!s || !p) return
+  s.channel.volume.rampTo(p.volume <= MIN_DB ? -100 : p.volume, 0.05)
   s.channel.pan.rampTo(p.pan, 0.05)
   s.channel.mute = p.mute
 }
 
-export function removeStrip(chain: string) {
-  disposeChain(chain)
+/** Peak level of a track, 0..1 amplitude. */
+export function getStripLevel(chain: string) {
+  const v = strips.get(chain)?.meter.getValue() ?? 0
+  return Array.isArray(v) ? Math.max(...v) : v
+}
+
+export function disposeTrack(chain: string) {
+  ;(order.get(chain) ?? []).forEach(disposeDevice)
+  order.delete(chain)
+  stripParams.delete(chain)
   const s = strips.get(chain)
   if (!s) return
   strips.delete(chain)
@@ -177,10 +154,4 @@ export function removeStrip(chain: string) {
     s.channel.dispose()
     s.meter.dispose()
   }, FADE * 1000 + 200)
-}
-
-/** Peak level of a strip, 0..1 amplitude. */
-export function getStripLevel(chain: string) {
-  const v = strips.get(chain)?.meter.getValue() ?? 0
-  return Array.isArray(v) ? Math.max(...v) : v
 }

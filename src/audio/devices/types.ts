@@ -58,11 +58,8 @@ export interface DeviceDef {
   id: string
   name: string
   description: string
-  /**
-   * 'source' makes sound, 'effect' processes the signal coming from the left (and must set `input`),
-   * 'mixer' holds parallel chains built by the rack (only `devices/mixer.ts`).
-   */
-  kind: 'source' | 'effect' | 'mixer'
+  /** 'source' makes sound, 'effect' processes the signal coming from the left (and must set `input`). */
+  kind: 'source' | 'effect'
   params: ParamSpec[]
   displays?: DisplaySpec[]
   create(values: Record<string, ParamValue>): DeviceInstance
