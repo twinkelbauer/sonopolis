@@ -1,9 +1,8 @@
 import * as Tone from 'tone'
 import { clock, onStep } from '../clock'
 import { getSignalById, onPhaseChange, type PhaseChange, type SignalKind } from '../../core/traffic'
-import { createDeduper } from '../../core/listening'
 import { screenPosition } from '../../core/viewport'
-import { GATES, gateGain, voiceId } from '../gate'
+import { createGateDeduper, GATES, gateGain, voiceFor } from '../gate'
 import { db, fixed } from './format'
 import type { DeviceDef, ParamValue } from './types'
 
@@ -94,7 +93,7 @@ export const kindPlucks: DeviceDef = {
     }
     apply()
 
-    const firstOfGroup = createDeduper()
+    const firstOfGroup = createGateDeduper()
 
     function play(e: PhaseChange, time: number, tickPlayed: { done: boolean }) {
       const s = getSignalById(e.id)
@@ -108,7 +107,7 @@ export const kindPlucks: DeviceDef = {
       if (e.phase !== 'green' && e.phase !== 'red' && e.phase !== 'redAmber') return
 
       const scale = SCALES[v.scale as string]
-      const h = hash(voiceId(e.id))
+      const h = hash(voiceFor(v.gate as string, e.id))
       let degree = h % scale.length
       let octave = OCTAVE[kind] + ((h >>> 8) % 2)
       let vel = 0.8 * Math.max(0.3, gateGain(v.gate as string, e.id))
@@ -152,7 +151,7 @@ export const kindPlucks: DeviceDef = {
     }
 
     const unsubPhase = onPhaseChange((e) => {
-      if (gateGain(v.gate as string, e.id) <= 0 || !firstOfGroup(e)) return
+      if (gateGain(v.gate as string, e.id) <= 0 || !firstOfGroup(v.gate as string, e)) return
       if (v.quantize === 'off' || !clock.getState().running) {
         queue.push(e)
         flush(Tone.immediate() + 0.005)

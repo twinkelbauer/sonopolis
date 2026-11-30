@@ -1,8 +1,8 @@
 import * as Tone from 'tone'
 import { getSignalById, onPhaseChange } from '../../core/traffic'
-import { createDeduper, setFocusSize } from '../../core/listening'
+import { setFocusSize } from '../../core/listening'
 import { screenPosition } from '../../core/viewport'
-import { GATES, gateGain, SCREEN_FOCUS, voiceId } from '../gate'
+import { createGateDeduper, GATES, gateGain, SCREEN_FOCUS, voiceFor } from '../gate'
 import { isChordTone, noteFor } from '../harmony'
 import { db, fixed, int, pct, sec } from './format'
 import type { DeviceDef, ParamValue } from './types'
@@ -65,7 +65,7 @@ export const signalBells: DeviceDef = {
 
     const v: Record<string, ParamValue> = { ...initial }
     let recent: number[] = []
-    const firstOfGroup = createDeduper()
+    const firstOfGroup = createGateDeduper()
 
     function apply() {
       const n = (k: string) => v[k] as number
@@ -88,7 +88,7 @@ export const signalBells: DeviceDef = {
       const wanted = follow ? e.phase === 'green' || e.phase === 'amber' || e.phase === 'redAmber' : e.phase === 'green' || e.phase === 'red'
       if (!wanted) return
       const gain = gateGain(v.gate as string, e.id)
-      if (gain <= 0 || !firstOfGroup(e)) return
+      if (gain <= 0 || !firstOfGroup(v.gate as string, e)) return
 
       const now = performance.now()
       recent = recent.filter((t) => now - t < WINDOW_MS)
@@ -101,7 +101,7 @@ export const signalBells: DeviceDef = {
         const s = getSignalById(e.id)
         const pos = s && screenPosition(s.lon, s.lat)
         if (pos) panner.pan.setValueAtTime(Math.max(-1, Math.min(1, pos.x)), t)
-        const midi = noteFor(voiceId(e.id), e.phase)
+        const midi = noteFor(voiceFor(v.gate as string, e.id), e.phase)
         const freq = Tone.Frequency(midi, 'midi').toFrequency()
         if (e.phase === 'green') {
           const vel = (isChordTone(midi) ? 0.9 : 0.55) * gain
@@ -115,7 +115,7 @@ export const signalBells: DeviceDef = {
       }
 
       const scale = SCALES[v.scale as string]
-      const h = hash(voiceId(e.id))
+      const h = hash(voiceFor(v.gate as string, e.id))
       const degree = scale[h % scale.length]
       const octave = Math.round(v.octave as number) + ((h >>> 8) % 2) - (e.phase === 'red' ? 1 : 0)
       const midi = 12 * (octave + 1) + degree

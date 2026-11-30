@@ -1,8 +1,7 @@
 import * as Tone from 'tone'
 import { clock, onStep } from '../clock'
 import { onPhaseChange } from '../../core/traffic'
-import { createDeduper } from '../../core/listening'
-import { GATES, gateGain, voiceId } from '../gate'
+import { createGateDeduper, GATES, gateGain, voiceFor } from '../gate'
 import { bassNote, hashId } from '../harmony'
 import { db, hz, sec } from './format'
 import type { DeviceDef, ParamValue } from './types'
@@ -48,7 +47,7 @@ export const signalBass: DeviceDef = {
     }
     apply()
 
-    const firstOfGroup = createDeduper()
+    const firstOfGroup = createGateDeduper()
 
     let pending: string[] = []
     let lastBeat = -1
@@ -56,7 +55,7 @@ export const signalBass: DeviceDef = {
 
     function play(time: number | undefined) {
       const n = pending.length
-      const useFifth = hashId(voiceId(pending[0])) % 2 === 1
+      const useFifth = hashId(voiceFor(v.gate as string, pending[0])) % 2 === 1
       pending = []
       const vel = Math.min(1, 0.45 + 0.15 * n)
       synth.filterEnvelope.octaves = Math.min(5, 2.5 + 0.5 * (n - 1))
@@ -64,7 +63,7 @@ export const signalBass: DeviceDef = {
     }
 
     const unsubPhase = onPhaseChange((e) => {
-      if (e.phase !== 'red' || gateGain(v.gate as string, e.id) <= 0 || !firstOfGroup(e)) return
+      if (e.phase !== 'red' || gateGain(v.gate as string, e.id) <= 0 || !firstOfGroup(v.gate as string, e)) return
       if (clock.getState().running) {
         if (pending.length < 16) pending.push(e.id)
         return
