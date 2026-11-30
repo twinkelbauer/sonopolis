@@ -1,3 +1,4 @@
+import { onCarsChanged } from '../../core/cars'
 import { onPhaseChange } from '../../core/traffic'
 
 /**
@@ -13,6 +14,17 @@ let version = 0
 onPhaseChange((e) => {
   startedAt.set(e.id, performance.now())
   version++
+})
+
+/** Car stations pulse (key `car:<id>`) when their count changes; the first value seen does not pulse. */
+const carCounts = new Map<string, number>()
+onCarsChanged((list) => {
+  const now = performance.now()
+  for (const c of list) {
+    const prev = carCounts.get(c.id)
+    if (prev !== undefined && prev !== c.count) startedAt.set(`car:${c.id}`, now)
+    carCounts.set(c.id, c.count)
+  }
 })
 
 /** 0..1, 1 right after a phase change. */

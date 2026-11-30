@@ -9,6 +9,7 @@
 - `map/config.ts`: basemap, initial view, phase colors, debounce.
 - `map/useViewportReporter.ts`: publishes bounds, zoom, visible ids and the screen projector after panning.
 - `layers/Signals.ts`: traffic lights as soft additive glow sprites plus a crisp core dot; both flare up on each phase change.
+- `layers/Cars.ts`: car counting stations as a blue haze under the lights, size and brightness by 5-min count, flares when a count changes. Toggle with `showCars` in the leva `map` folder.
 - `layers/PulseColumns.ts`: a beam of light rises from a signal on phase change (best seen with the map tilted).
 - **New layer:** create `layers/<Name>.ts` exporting a `DeckLayerFactory` (`(ctx) => deck layer(s) | null`), then add one line to `layers/index.ts`.
 - MapLibre is pinned to 5.x: deck.gl 9.4's MapLibre integration reads internals that MapLibre 6 removed.

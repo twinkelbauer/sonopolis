@@ -2,6 +2,7 @@ import { MapboxOverlay } from '@deck.gl/mapbox'
 import { useControls } from 'leva'
 import { useEffect } from 'react'
 import { useControl, useMap } from 'react-map-gl/maplibre'
+import { getCarCounters, onCarsChanged } from '../../core/cars'
 import { getTrafficSignals, onSignalsChanged } from '../../core/traffic'
 import { DECK_LAYERS } from '../layers'
 import type { FrameContext } from './deck'
@@ -16,9 +17,10 @@ export function DeckOverlay() {
   const overlay = useControl(() => new MapboxOverlay({ interleaved: true, layers: [] }) as never) as MapboxOverlay
   const { current: map } = useMap()
 
-  const { pulseDecayMs, glowScale } = useControls('map', {
+  const { pulseDecayMs, glowScale, showCars } = useControls('map', {
     pulseDecayMs: { value: 700, min: 100, max: 3000, step: 50 },
     glowScale: { value: 1, min: 0.3, max: 3, step: 0.05 },
+    showCars: true,
   })
   pulseSettings.decayMs = pulseDecayMs
 
@@ -29,6 +31,7 @@ export function DeckOverlay() {
     let dirty = true
 
     const offSignals = onSignalsChanged(() => (dirty = true))
+    const offCars = onCarsChanged(() => (dirty = true))
 
     const tick = () => {
       raf = requestAnimationFrame(tick)
@@ -42,6 +45,7 @@ export function DeckOverlay() {
         now,
         zoom: map?.getZoom() ?? 15,
         signals: getTrafficSignals(),
+        cars: showCars ? getCarCounters() : [],
         pulse: (id) => pulseOf(id, now),
         phaseVersion: version,
         frame: frame++,
@@ -59,9 +63,10 @@ export function DeckOverlay() {
     return () => {
       cancelAnimationFrame(raf)
       offSignals()
+      offCars()
       map?.off('move', onMove)
     }
-  }, [overlay, map, glowScale])
+  }, [overlay, map, glowScale, showCars])
 
   return null
 }

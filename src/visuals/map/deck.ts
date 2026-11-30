@@ -1,4 +1,5 @@
 import type { Layer } from '@deck.gl/core'
+import type { CarCounter } from '../../core/cars'
 import type { Phase, TrafficSignal } from '../../core/traffic'
 import { PHASE_COLORS } from './config'
 
@@ -7,6 +8,8 @@ export interface FrameContext {
   now: number
   zoom: number
   signals: TrafficSignal[]
+  /** Car counting stations (empty when hidden via the debug panel) */
+  cars: CarCounter[]
   /** 0..1 pulse for a signal id, 1 right after its phase changed */
   pulse: (id: string) => number
   /** Changes whenever colors may have changed (use in updateTriggers) */

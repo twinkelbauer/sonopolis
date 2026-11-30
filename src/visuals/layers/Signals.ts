@@ -22,8 +22,9 @@ function makeGlowSprite(size = 128): string {
   return c.toDataURL()
 }
 
-const GLOW_ATLAS = makeGlowSprite()
-const GLOW_MAPPING = { glow: { x: 0, y: 0, width: 128, height: 128, mask: true } }
+/** Shared with other glow layers (e.g. Cars). */
+export const GLOW_ATLAS = makeGlowSprite()
+export const GLOW_MAPPING = { glow: { x: 0, y: 0, width: 128, height: 128, mask: true } }
 
 /** Smaller at overview zooms, bigger close up. */
 const zoomScale = (zoom: number) => Math.min(1.6, Math.max(0.35, (zoom - 11) / 4))
