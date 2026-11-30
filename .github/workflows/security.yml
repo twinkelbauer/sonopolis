@@ -1,6 +1,7 @@
 # CVE checks: dependencies (npm + Go), reachable Go vulns, and the shipped container images.
 # Runs on every push/PR and daily, so newly published CVEs show up even without code changes.
-# Accepted risks live in .grype.yaml (each with a reason). Actions are pinned to commit SHAs.
+# Accepted risks live in .grype.yaml (each with a reason). Actions and base images are pinned to SHAs/digests;
+# the `pins` job (scripts/image-pins.mjs) fails the build on any floating tag.
 name: security
 
 on:
@@ -20,6 +21,14 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  pins:
+    name: image + action pins
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Every FROM and uses is pinned to a digest / commit SHA
+        run: node scripts/image-pins.mjs
+
   dependencies:
     name: dependency CVEs (npm, Go)
     runs-on: ubuntu-latest
@@ -60,7 +69,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Build image
-        run: docker build --pull -t sonopolis-${{ matrix.name }}:scan -f ${{ matrix.file }} ${{ matrix.context }}
+        run: docker build -t sonopolis-${{ matrix.name }}:scan -f ${{ matrix.file }} ${{ matrix.context }}
       - name: Grype scan of the image
         uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
         with:

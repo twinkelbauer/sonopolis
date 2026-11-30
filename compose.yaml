@@ -4,10 +4,9 @@
 # Rootless-friendly: no privileged ports, no extra capabilities, containers run as non-root.
 services:
   app:
-    # pull: always rebuild on the newest hardened base image (Chainguard ships CVE fixes daily).
+    # Base images are pinned by digest in the Dockerfiles (node scripts/image-pins.mjs), so no pull: true here.
     build:
       context: .
-      pull: true
     image: sonopolis-app
     ports:
       - "${PORT:-5173}:5173"
@@ -29,7 +28,6 @@ services:
   server:
     build:
       context: ./server
-      pull: true
     image: sonopolis-server
     ports:
       - "8080:8080"

@@ -19,6 +19,7 @@ npm run dev             # http://localhost:5173, proxies /api to the backend
 | `npm run dev` | Vite dev server. `npm run dev -- --no-map --no-data` switches parts off (`map`, `data`, `debug`, `rack`) |
 | `npm run dev:docker` | same in Docker (frontend + backend), syncs/restarts on file changes |
 | `npm run start:docker` | release build (nginx + backend) for demos: http://localhost:5173 |
+| `npm run check:images` | base images and GitHub Actions are pinned to digests / commit SHAs (also a pre-commit hook and CI job) |
 | `npm run typecheck` | run before every push |
 | `npm run build` | typecheck + production build |
 | `npm run faust` | compile `src/audio/faust/dsp/*.dsp` to WASM (commit the output) |
@@ -71,5 +72,7 @@ Traffic lights and car counts are event-based instead: `src/core/traffic.ts` (ph
 ## Deploying
 
 Push an annotated tag named after a rare animal on `main` (see `CLAUDE.md`). The release image serves on port 5173.
+
+Base images are pinned by digest, so a commit always builds the same image. Dependabot bumps the digests weekly; `node scripts/image-pins.mjs update` does it on demand.
 
 Stack: Vite 8 · React 19 · TypeScript 7 · MapLibre GL 5 + react-map-gl · deck.gl 9 · three.js · Tone.js · Faust (faustwasm) · zustand · leva · Go.

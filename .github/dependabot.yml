@@ -29,3 +29,12 @@ updates:
     groups:
       actions:
         patterns: ["*"]
+
+  # Base images are pinned by digest (tag@sha256); Dependabot bumps the digest when the tag moves.
+  - package-ecosystem: docker
+    directories: [/, /server]
+    schedule:
+      interval: weekly
+    groups:
+      docker:
+        patterns: ["*"]

@@ -52,3 +52,10 @@ git push origin <animal-name>
 Always create deploy tags with `--no-sign` and push them right away, without asking. GPG signing needs an interactive passphrase prompt that agents can't answer.
 
 - Do not commit secrets, `.env` files, or IDE folders (`.idea/`).
+
+## Container images and CI actions: pin by digest, never floating tags
+
+- Every `FROM` in a Dockerfile, every compose `image:` that is pulled rather than built, and every `uses:` in a workflow is pinned: `image:tag@sha256:<digest>` / `owner/action@<40-char commit sha>` with a `# vX.Y.Z` comment. Plain `:latest`, `:24` or `@v4` are not allowed.
+- Chainguard's free tier only serves `latest`/`latest-dev` tags, so the tag stays as a readable label and the digest does the pinning. Pin the multi-arch index digest (what the registry returns for the tag), not a per-arch manifest.
+- `npm run check:images` (`scripts/image-pins.mjs`) enforces this; it runs as a pre-commit hook and as the `pins` job in `.github/workflows/security.yml`.
+- Refresh pins with Dependabot (docker ecosystem) or `node scripts/image-pins.mjs update`, then rebuild and commit. When the daily Grype job fails on a fixable CVE in a base image, that is the cue.

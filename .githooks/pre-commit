@@ -1,0 +1,6 @@
+#!/bin/sh
+# Base images and GitHub Actions must be pinned by digest / commit SHA (CLAUDE.md). Only runs when such a file is staged.
+if git diff --cached --name-only | grep -qE '^(Dockerfile|server/Dockerfile|(docker-)?compose.*\.ya?ml$|\.github/workflows/)'; then
+  node scripts/image-pins.mjs || exit 1
+fi
+exit 0

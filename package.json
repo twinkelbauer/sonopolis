@@ -13,6 +13,7 @@
     "start:docker": "$(command -v docker || command -v podman) compose up --build -d",
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
+    "check:images": "node scripts/image-pins.mjs",
     "faust": "node scripts/faust-build.mjs",
     "preview": "vite preview",
     "prepare": "git config core.hooksPath .githooks || true"

@@ -1,6 +1,7 @@
 # Dev image for the Vite dev server. Hardened Chainguard Node (-dev variant: has the shell npm scripts need).
-# Runs entirely as the unprivileged `node` user.
-FROM cgr.dev/chainguard/node:latest-dev
+# Runs entirely as the unprivileged `node` user. Base image pinned by digest (same pin as Dockerfile; see there).
+# node 26.13.1, image built 2026-11-29
+FROM cgr.dev/chainguard/node:latest-dev@sha256:c29ceec5977bc1a11e164ce1799c7295d77055591b136c77ae22eacb840d8825
 
 WORKDIR /app
 # Deps come from `npm ci` below; skip scripts/ensure-deps.mjs on `npm run dev`.
