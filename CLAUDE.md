@@ -38,4 +38,14 @@ This overrides the default "commit/push only when asked" behavior: the team has 
   - After resolving, `git add` the files and `git rebase --continue`, then push.
   - Only stop and ask if the two changes are semantically incompatible (e.g. both rewrote the same function to do different things).
 - Never force-push to `main` and never rewrite already-pushed history.
+
+## Deploying
+
+When someone asks to deploy, create a new annotated git tag on the current `main` and push it. Name the tag after a real, rare animal, lowercase and kebab-case (e.g. `vaquita`, `kakapo`, `saola`, `amur-leopard`). Check `git tag` first so you never reuse a name.
+
+```sh
+git pull --rebase origin main
+git tag -a <animal-name> -m "deploy: <animal-name>"
+git push origin <animal-name>
+```
 - Do not commit secrets, `.env` files, or IDE folders (`.idea/`).
