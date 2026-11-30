@@ -1,13 +1,13 @@
 import { Leva, useControls } from 'leva'
 import { useEffect } from 'react'
 import { overrideSignal } from '../core/signalBus'
-import { SIGNALS, SIGNAL_NAMES } from '../core/signals'
+import { SIGNAL_NAMES } from '../core/signals'
 
 /** Leva panel: toggle "override" on a signal to fake its value with the slider. Hide with ?nodebug */
 export function DebugPanel() {
   const schema = Object.fromEntries(
     SIGNAL_NAMES.flatMap((n) => [
-      [`${n} override`, { value: false, hint: SIGNALS[n] }],
+      [`${n} override`, false],
       [n, { value: 0.5, min: 0, max: 1, step: 0.01 }],
     ]),
   )
