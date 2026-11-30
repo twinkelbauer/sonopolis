@@ -1,6 +1,6 @@
 # visuals/: the map (MapLibre basemap + deck.gl layers)
 
-**Reads:** `onPhaseChange()` and `getTrafficSignals()` from `core/traffic.ts` · **Writes:** `core/viewport.ts` · **Entry:** `Scene.tsx`
+**Reads:** `onPhaseChange()` and `getTrafficSignals()` from `core/traffic.ts`, `getCarCounters()` from `core/cars.ts` · **Writes:** `core/viewport.ts` · **Entry:** `Scene.tsx`
 
 - `map/MapView.tsx`: full-screen dark map (CARTO Dark Matter, attribution stays visible). Right-drag or ctrl-drag tilts it.
 - `map/DeckOverlay.tsx`: deck.gl drawn into MapLibre's WebGL context (interleaved). Rebuilds layers only while something changes.
@@ -14,4 +14,5 @@
 - **New layer:** create `layers/<Name>.ts` exporting a `DeckLayerFactory` (`(ctx) => deck layer(s) | null`), then add one line to `layers/index.ts`.
 - MapLibre is pinned to 5.x: deck.gl 9.4's MapLibre integration reads internals that MapLibre 6 removed.
 - `dev/fakeTraffic.ts`: fake lights around the Rathaus so the map works before real data. Active only with `?source=fake`; the default is the live backend.
+- `dev/fakeCars.ts`: fake car counting stations with drifting counts, active with `?source=fake`.
 - Tuning: the `map` folder in the leva panel (hide the panel with `?nodebug`).

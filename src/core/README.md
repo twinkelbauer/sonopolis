@@ -19,6 +19,9 @@ Rule: `audio/`, `visuals/` and `ui/` never import from `data/`. Everything goes 
   - `onPhaseChange(cb)`: audio and visuals react to changes
   - `getTrafficSignals()`, `getSignalById(id)`, `onSignalsChanged(cb)`
   - Raw TLD state values are decoded to `Phase` before they reach this bus.
+- `cars.ts`: car counting stations (~830 infrared detectors), latest 5-minute vehicle count each.
+  - `setCarCounters(list)`: data writes (merged by id), `getCarCounters()`, `onCarsChanged(cb)`
+  - `carLoad(count)`: raw count to 0..1 (sqrt, full at `CAR_COUNT_FULL` = 250)
 - `viewport.ts`: what the map shows, written by visuals.
   - `viewport.getState()` / `viewport.subscribe(fn)` outside React, `useViewport(selector)` in React
   - `visibleIds`: lights on screen (data subscribes to these), `audible`: zoomed in enough and at most `MAX_AUDIBLE` visible

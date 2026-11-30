@@ -19,3 +19,6 @@ Ideas: bike counters, traffic counts, Elbe water level at St. Pauli, air quality
 - Run the backend: `cd server && go run .` (port 8080), then open the app (live is the default; `?source=fake` switches to the fake feed in `visuals/dev/`).
 - Subscribes to the map viewport (+25% padding), resubscribes on pan/zoom, reconnects on drop.
 - Raw TLD states are decoded to `Phase` here (`decodePhase`); flashing amber/green map to amber/green.
+
+## Car counts (live, from our backend)
+`sources/backendCars.ts` feeds `core/cars.ts` from the same WebSocket (label `cars`, no bbox since there are only ~830 stations). Values are vehicles per 5 min; the upstream feed can be hours stale.
