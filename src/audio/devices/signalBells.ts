@@ -1,6 +1,8 @@
 import * as Tone from 'tone'
 import { getSignalById, onPhaseChange } from '../../core/traffic'
-import { MIN_SOUND_ZOOM, screenPosition, viewport } from '../../core/viewport'
+import { createDeduper, setFocusSize } from '../../core/listening'
+import { screenPosition } from '../../core/viewport'
+import { GATES, gateGain, voiceId } from '../gate'
 import { isChordTone, noteFor } from '../harmony'
 import { db, fixed, int, sec } from './format'
 import type { DeviceDef, ParamValue } from './types'
@@ -26,7 +28,9 @@ function hash(id: string) {
 /**
  * FM bells triggered by traffic light phase changes (src/core/traffic.ts).
  * Pitch is fixed per light (hashed id → scale degree), green rings, red answers softer an octave down.
- * Only lights visible on the map sound; stereo pan follows their screen x.
+ * Which lights sound is set by the Gate (default: the focused intersections, see ../gate.ts); one note per
+ * signal group switch, louder toward the map center; stereo pan follows their screen x. The Focus knob sets
+ * how many intersections are in focus (shared with the map highlight).
  */
 export const signalBells: DeviceDef = {
   id: 'signal-bells',
@@ -35,7 +39,8 @@ export const signalBells: DeviceDef = {
   kind: 'source',
   params: [
     { type: 'select', key: 'harmony', label: 'Harmony', options: ['follow', 'manual'], default: 'follow' },
-    { type: 'select', key: 'gate', label: 'Gate', options: ['zoom', 'cap 40'], default: 'zoom' },
+    { type: 'select', key: 'gate', label: 'Gate', options: GATES, default: 'focus' },
+    { type: 'knob', key: 'focus', label: 'Focus', min: 1, max: 12, default: 4, format: int },
     { type: 'select', key: 'scale', label: 'Scale', options: Object.keys(SCALES), default: 'pentatonic' },
     { type: 'knob', key: 'octave', label: 'Octave', min: 2, max: 6, default: 4, format: int },
     { type: 'knob', key: 'decay', label: 'Decay', min: 0.05, max: 6, default: 1.2, log: true, format: sec },
@@ -59,6 +64,7 @@ export const signalBells: DeviceDef = {
 
     const v: Record<string, ParamValue> = { ...initial }
     let recent: number[] = []
+    const firstOfGroup = createDeduper()
 
     function apply() {
       const n = (k: string) => v[k] as number
@@ -69,6 +75,7 @@ export const signalBells: DeviceDef = {
         modulationEnvelope: { attack: 0.002, decay: n('decay') * 0.6, sustain: 0, release: n('decay') },
       })
       out.volume.rampTo(n('volume'), 0.05)
+      setFocusSize(n('focus'))
     }
 
     apply()
@@ -78,9 +85,8 @@ export const signalBells: DeviceDef = {
       // Follow: red belongs to the Signal Bass device; green rings, amber plucks.
       const wanted = follow ? e.phase === 'green' || e.phase === 'amber' || e.phase === 'redAmber' : e.phase === 'green' || e.phase === 'red'
       if (!wanted) return
-      const vp = viewport.getState()
-      const open = v.gate === 'zoom' ? vp.zoom >= MIN_SOUND_ZOOM : vp.audible
-      if (!open || !vp.visibleIds.includes(e.id)) return
+      const gain = gateGain(v.gate as string, e.id)
+      if (gain <= 0 || !firstOfGroup(e)) return
 
       const now = performance.now()
       recent = recent.filter((t) => now - t < WINDOW_MS)
@@ -93,15 +99,15 @@ export const signalBells: DeviceDef = {
         const s = getSignalById(e.id)
         const pos = s && screenPosition(s.lon, s.lat)
         if (pos) panner.pan.setValueAtTime(Math.max(-1, Math.min(1, pos.x)), t)
-        const midi = noteFor(e.id, e.phase)
+        const midi = noteFor(voiceId(e.id), e.phase)
         const freq = Tone.Frequency(midi, 'midi').toFrequency()
-        if (e.phase === 'green') synth.triggerAttackRelease(freq, 0.05, t, isChordTone(midi) ? 0.8 : 0.48)
-        else pluck.triggerAttackRelease(freq, 0.1, t, 0.3)
+        if (e.phase === 'green') synth.triggerAttackRelease(freq, 0.05, t, (isChordTone(midi) ? 0.8 : 0.48) * gain)
+        else pluck.triggerAttackRelease(freq, 0.1, t, 0.3 * gain)
         return
       }
 
       const scale = SCALES[v.scale as string]
-      const h = hash(e.id)
+      const h = hash(voiceId(e.id))
       const degree = scale[h % scale.length]
       const octave = Math.round(v.octave as number) + ((h >>> 8) % 2) - (e.phase === 'red' ? 1 : 0)
       const midi = 12 * (octave + 1) + degree
@@ -111,7 +117,7 @@ export const signalBells: DeviceDef = {
       // one shared panner: good enough for sparse events, last note wins
       if (pos) panner.pan.setValueAtTime(Math.max(-1, Math.min(1, pos.x)), t)
 
-      synth.triggerAttackRelease(Tone.Frequency(midi, 'midi').toFrequency(), 0.05, t, e.phase === 'green' ? 0.8 : 0.35)
+      synth.triggerAttackRelease(Tone.Frequency(midi, 'midi').toFrequency(), 0.05, t, (e.phase === 'green' ? 0.8 : 0.35) * gain)
     })
 
     return {

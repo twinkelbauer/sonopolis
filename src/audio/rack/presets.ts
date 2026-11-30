@@ -55,12 +55,12 @@ export const PRESETS: Preset[] = [
       {
         name: 'Lights',
         devices: [
-          { device: 'signal-bells', values: { harmony: 'follow', gate: 'zoom', decay: 1.8, volume: -14 } },
+          { device: 'signal-bells', values: { harmony: 'follow', decay: 1.8, volume: -14 } },
           { device: 'delay', values: { mode: 'ping-pong', sync: '4n.', feedback: 0.35, mix: 0.25 } },
           roomVerb,
         ],
       },
-      { name: 'Bass', devices: [{ device: 'signal-bass', values: { gate: 'zoom', volume: -16 } }] },
+      { name: 'Bass', devices: [{ device: 'signal-bass', values: { volume: -16 } }] },
     ],
   },
   {
@@ -78,12 +78,12 @@ export const PRESETS: Preset[] = [
       {
         name: 'Lights',
         devices: [
-          { device: 'signal-bells', values: { harmony: 'follow', gate: 'zoom', decay: 1.6, volume: -14 } },
+          { device: 'signal-bells', values: { harmony: 'follow', decay: 1.6, volume: -14 } },
           { device: 'delay', values: { mode: 'ping-pong', sync: '4n.', feedback: 0.35, mix: 0.25 } },
           roomVerb,
         ],
       },
-      { name: 'Bass', devices: [{ device: 'signal-bass', values: { gate: 'zoom', volume: -14 } }] },
+      { name: 'Bass', devices: [{ device: 'signal-bass', values: { volume: -14 } }] },
     ],
   },
   {
@@ -102,12 +102,12 @@ export const PRESETS: Preset[] = [
       {
         name: 'Lights',
         devices: [
-          { device: 'signal-bells', values: { harmony: 'follow', gate: 'zoom', decay: 1, volume: -14 } },
+          { device: 'signal-bells', values: { harmony: 'follow', decay: 1, volume: -14 } },
           { device: 'delay', values: { mode: 'ping-pong', sync: '8n.', feedback: 0.3, mix: 0.2 } },
           roomVerb,
         ],
       },
-      { name: 'Bass', devices: [{ device: 'signal-bass', values: { gate: 'zoom', decay: 0.4, volume: -12 } }] },
+      { name: 'Bass', devices: [{ device: 'signal-bass', values: { decay: 0.4, volume: -12 } }] },
       {
         name: 'Drums',
         volume: -6,
@@ -153,7 +153,7 @@ export const PRESETS: Preset[] = [
       {
         name: 'Lights',
         devices: [
-          { device: 'signal-bells', values: { harmony: 'manual', gate: 'zoom', scale: 'minor penta', octave: 5, decay: 2.5, volume: -16 } },
+          { device: 'signal-bells', values: { harmony: 'manual', scale: 'minor penta', octave: 5, decay: 2.5, volume: -16 } },
           { device: 'reverb', values: { decay: 10, mix: 0.5 } },
         ],
       },
@@ -168,7 +168,7 @@ export const PRESETS: Preset[] = [
       {
         name: 'Plucks',
         devices: [
-          { device: 'kind-plucks', values: { quantize: 'off', gate: 'zoom', volume: -10 } },
+          { device: 'kind-plucks', values: { quantize: 'off', volume: -10 } },
           { device: 'delay', values: { mode: 'ping-pong', sync: '4n.', feedback: 0.3, mix: 0.2 } },
           roomVerb,
         ],

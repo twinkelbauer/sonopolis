@@ -1,4 +1,5 @@
 import * as Tone from 'tone'
+import { createDeduper, inFocus } from '../../core/listening'
 import { onPhaseChange } from '../../core/traffic'
 import { viewport } from '../../core/viewport'
 import { DISTRICTS, districtAt } from '../districts'
@@ -42,8 +43,8 @@ const PRESETS: Record<string, Preset> = {
   Harburg: { root: 40, chord: [0, 3, 7, 10, 13], wave: 'square', spread: 15, cutoff: 850, q: 7, noise: 0.2, sub: 0.4 },
 }
 const DISTRICT_OPTIONS = ['auto', ...DISTRICTS.map((d) => d.name)]
-/** Phase changes per second (in view) that count as full activity. */
-const BUSY_RATE = 2
+/** Group switches per second at the focused intersections that count as full activity (measured ~1.7/s for 4 busy junctions). */
+const BUSY_RATE = 1.5
 const ACTIVITY_WINDOW_MS = 10_000
 
 const notesOf = (p: Preset) =>
@@ -52,7 +53,7 @@ const notesOf = (p: Preset) =>
 /**
  * Background drone that follows the district at the map center (Hamburg's 7 Bezirke, see ../districts.ts).
  * Each district has its own chord and timbre; switching crossfades between two pads.
- * Activity (phase changes of visible lights) opens or closes the filter by up to ±1 octave.
+ * Activity (group switches at the focused intersections, core/listening.ts) opens or closes the filter by up to ±1 octave.
  */
 export const districtDrone: DeviceDef = {
   id: 'district-drone',
@@ -134,13 +135,10 @@ export const districtDrone: DeviceDef = {
       follow()
     })
 
-    let visible = new Set(viewport.getState().visibleIds)
-    const unsubVisible = viewport.subscribe((s, prev) => {
-      if (s.visibleIds !== prev.visibleIds) visible = new Set(s.visibleIds)
-    })
+    const firstOfGroup = createDeduper()
     let events: number[] = []
     const unsubPhase = onPhaseChange((e) => {
-      if (visible.has(e.id)) events.push(performance.now())
+      if (inFocus(e.id) && firstOfGroup(e)) events.push(performance.now())
     })
     const timer = setInterval(() => {
       const now = performance.now()
@@ -165,7 +163,6 @@ export const districtDrone: DeviceDef = {
       },
       dispose() {
         unsubViewport()
-        unsubVisible()
         unsubPhase()
         clearInterval(timer)
         ;[...pads, sub, subGain, noise, noiseFilter, noiseGain, filter, out].forEach((n) => n.dispose())

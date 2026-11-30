@@ -1,7 +1,9 @@
 import * as Tone from 'tone'
 import { clock, onStep } from '../clock'
 import { getSignalById, onPhaseChange, type PhaseChange, type SignalKind } from '../../core/traffic'
-import { MIN_SOUND_ZOOM, screenPosition, viewport } from '../../core/viewport'
+import { createDeduper } from '../../core/listening'
+import { screenPosition } from '../../core/viewport'
+import { GATES, gateGain, voiceId } from '../gate'
 import { db, fixed } from './format'
 import type { DeviceDef, ParamValue } from './types'
 
@@ -39,7 +41,7 @@ export const kindPlucks: DeviceDef = {
     { type: 'select', key: 'root', label: 'Root', options: ROOTS, default: 'D' },
     { type: 'select', key: 'scale', label: 'Scale', options: Object.keys(SCALES), default: 'dorian' },
     { type: 'select', key: 'quantize', label: 'Grid', options: ['16n', '8n', 'off'], default: '16n' },
-    { type: 'select', key: 'gate', label: 'Gate', options: ['zoom', 'cap 40'], default: 'zoom' },
+    { type: 'select', key: 'gate', label: 'Gate', options: GATES, default: 'focus' },
     { type: 'knob', key: 'length', label: 'Length', min: 0.3, max: 3, default: 1, format: fixed(2) },
     { type: 'knob', key: 'ticks', label: 'Ticks', min: -60, max: 0, default: -30, format: db },
     { type: 'knob', key: 'volume', label: 'Volume', min: -48, max: 0, default: -10, format: db },
@@ -92,17 +94,7 @@ export const kindPlucks: DeviceDef = {
     }
     apply()
 
-    let visible = new Set<string>()
-    const unsubViewport = viewport.subscribe((s, prev) => {
-      if (s.visibleIds !== prev.visibleIds) visible = new Set(s.visibleIds)
-    })
-    visible = new Set(viewport.getState().visibleIds)
-
-    const audible = (id: string) => {
-      const vp = viewport.getState()
-      if (!visible.has(id)) return false
-      return v.gate === 'zoom' ? vp.zoom >= MIN_SOUND_ZOOM : vp.audible
-    }
+    const firstOfGroup = createDeduper()
 
     function play(e: PhaseChange, time: number, tickPlayed: { done: boolean }) {
       const s = getSignalById(e.id)
@@ -116,20 +108,20 @@ export const kindPlucks: DeviceDef = {
       if (e.phase !== 'green' && e.phase !== 'red' && e.phase !== 'redAmber') return
 
       const scale = SCALES[v.scale as string]
-      const h = hash(e.id)
+      const h = hash(voiceId(e.id))
       let degree = h % scale.length
       let octave = OCTAVE[kind] + ((h >>> 8) % 2)
-      let vel = 0.8
+      let vel = 0.8 * Math.max(0.3, gateGain(v.gate as string, e.id))
       if (e.phase === 'red') {
         octave -= 1
-        vel = 0.3
+        vel *= 0.4
       } else if (e.phase === 'redAmber') {
         degree -= 1
         if (degree < 0) {
           degree += scale.length
           octave -= 1
         }
-        vel = 0.25
+        vel *= 0.3
       }
       const midi = 12 * (octave + 1) + ROOTS.indexOf(v.root as (typeof ROOTS)[number]) + scale[degree]
       const freq = Tone.Frequency(midi, 'midi').toFrequency()
@@ -160,7 +152,7 @@ export const kindPlucks: DeviceDef = {
     }
 
     const unsubPhase = onPhaseChange((e) => {
-      if (!audible(e.id)) return
+      if (gateGain(v.gate as string, e.id) <= 0 || !firstOfGroup(e)) return
       if (v.quantize === 'off' || !clock.getState().running) {
         queue.push(e)
         flush(Tone.immediate() + 0.005)
@@ -184,7 +176,6 @@ export const kindPlucks: DeviceDef = {
       dispose() {
         unsubPhase()
         unsubStep()
-        unsubViewport()
         carPool.forEach((c) => {
           c.synth.dispose()
           c.gain.dispose()

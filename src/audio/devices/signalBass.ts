@@ -1,7 +1,8 @@
 import * as Tone from 'tone'
 import { clock, onStep } from '../clock'
 import { onPhaseChange } from '../../core/traffic'
-import { MIN_SOUND_ZOOM, viewport } from '../../core/viewport'
+import { createDeduper } from '../../core/listening'
+import { GATES, gateGain, voiceId } from '../gate'
 import { bassNote, hashId } from '../harmony'
 import { db, hz, sec } from './format'
 import type { DeviceDef, ParamValue } from './types'
@@ -10,7 +11,7 @@ import type { DeviceDef, ParamValue } from './types'
 const FREE_GAP_MS = 600
 
 /**
- * One mono bass voice played by red phases of visible lights (docs/planning/audio-harmony.md):
+ * One mono bass voice played by red phases of lights inside the Gate (default: focused intersections) (docs/planning/audio-harmony.md):
  * root or fifth of the current chord in octave 2, quantized to the next 8th, at most one note per beat.
  * More reds in a beat raise velocity and filter instead of adding notes.
  */
@@ -20,7 +21,7 @@ export const signalBass: DeviceDef = {
   description: 'Mono bass on red phases, root or fifth of the shared harmony',
   kind: 'source',
   params: [
-    { type: 'select', key: 'gate', label: 'Gate', options: ['zoom', 'cap 40'], default: 'zoom' },
+    { type: 'select', key: 'gate', label: 'Gate', options: GATES, default: 'focus' },
     { type: 'knob', key: 'cutoff', label: 'Cutoff', min: 80, max: 2000, default: 260, log: true, format: hz },
     { type: 'knob', key: 'decay', label: 'Decay', min: 0.1, max: 3, default: 0.6, log: true, format: sec },
     { type: 'knob', key: 'glide', label: 'Glide', min: 0, max: 0.3, default: 0.04, format: sec },
@@ -47,11 +48,7 @@ export const signalBass: DeviceDef = {
     }
     apply()
 
-    const open = (id: string) => {
-      const vp = viewport.getState()
-      const ok = v.gate === 'zoom' ? vp.zoom >= MIN_SOUND_ZOOM : vp.audible
-      return ok && vp.visibleIds.includes(id)
-    }
+    const firstOfGroup = createDeduper()
 
     let pending: string[] = []
     let lastBeat = -1
@@ -59,7 +56,7 @@ export const signalBass: DeviceDef = {
 
     function play(time: number | undefined) {
       const n = pending.length
-      const useFifth = hashId(pending[0]) % 2 === 1
+      const useFifth = hashId(voiceId(pending[0])) % 2 === 1
       pending = []
       const vel = Math.min(1, 0.45 + 0.15 * n)
       synth.filterEnvelope.octaves = Math.min(5, 2.5 + 0.5 * (n - 1))
@@ -67,7 +64,7 @@ export const signalBass: DeviceDef = {
     }
 
     const unsubPhase = onPhaseChange((e) => {
-      if (e.phase !== 'red' || !open(e.id)) return
+      if (e.phase !== 'red' || gateGain(v.gate as string, e.id) <= 0 || !firstOfGroup(e)) return
       if (clock.getState().running) {
         if (pending.length < 16) pending.push(e.id)
         return
