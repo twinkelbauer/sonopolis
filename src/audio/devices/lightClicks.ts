@@ -2,7 +2,7 @@ import * as Tone from 'tone'
 import { setFocusSize } from '../../core/listening'
 import { getSignalById, onPhaseChange } from '../../core/traffic'
 import { screenPosition } from '../../core/viewport'
-import { createGateDeduper, GATES, gateGain, SCREEN_FOCUS } from '../gate'
+import { GATES, gateGain, SCREEN_FOCUS, voiceId } from '../gate'
 import { pentatonic, root } from '../harmony'
 import { createVoicePool } from '../voicePool'
 import { db, int, pct, sec } from './format'
@@ -10,15 +10,17 @@ import type { DeviceDef, ParamValue } from './types'
 
 const VOICES = 16
 /** At most this many clicks per window, so a burst of switches doesn't turn into noise. */
-const MAX_NOTES = 10
+const MAX_NOTES = 16
 const WINDOW_MS = 250
+/** Lanes of one signal group report the same switch within a few ms; they play once. */
+const SAME_SWITCH_MS = 150
 
 /**
  * The splash-screen bling, played by the traffic lights: every audible light switch (green, red and amber)
  * clicks the moment its glow flashes, with no beat grid. Like the splash click, the light's height on screen
  * picks a pentatonic note of the current harmony (top = high) and its x the pan, so you can hear where it
- * blinked. Green rings brightest, red answers an octave lower, amber is a soft tick. One click per
- * intersection and phase (the lanes of a switch play once).
+ * blinked. Green rings brightest, red answers an octave lower, amber is a soft tick. Every signal group
+ * that flashes gets its own click; only lanes of one group switching together play once.
  */
 export const lightClicks: DeviceDef = {
   id: 'light-clicks',
@@ -28,7 +30,7 @@ export const lightClicks: DeviceDef = {
   params: [
     { type: 'select', key: 'gate', label: 'Gate', options: GATES, default: 'screen' },
     { type: 'knob', key: 'focus', label: 'Focus', min: 1, max: 32, default: SCREEN_FOCUS, format: int },
-    { type: 'knob', key: 'decay', label: 'Decay', min: 0.1, max: 3, default: 0.7, log: true, format: sec },
+    { type: 'knob', key: 'decay', label: 'Decay', min: 0.1, max: 3, default: 0.5, log: true, format: sec },
     { type: 'knob', key: 'red', label: 'Red', min: 0, max: 1, default: 0.6, format: pct },
     { type: 'knob', key: 'shine', label: 'Shine', min: 0, max: 1, default: 0.3, format: pct },
     { type: 'knob', key: 'volume', label: 'Volume', min: -48, max: 0, default: -10, format: db },
@@ -52,7 +54,17 @@ export const lightClicks: DeviceDef = {
     const v: Record<string, ParamValue> = { ...initial }
     const n = (k: string) => v[k] as number
     let recent: number[] = []
-    const firstOfSwitch = createGateDeduper()
+    // per signal group, short window: a group's lanes arrive together, a different group's flash is its own click
+    const lastSwitch = new Map<string, number>()
+    const firstOfSwitch = (id: string, phase: string) => {
+      const key = `${voiceId(id)}|${phase}`
+      const now = performance.now()
+      const t = lastSwitch.get(key)
+      if (t !== undefined && now - t < SAME_SWITCH_MS) return false
+      lastSwitch.set(key, now)
+      if (lastSwitch.size > 5000) lastSwitch.clear()
+      return true
+    }
 
     let version = 0
     const tunedTo = new Array<number>(VOICES).fill(-1)
@@ -80,7 +92,7 @@ export const lightClicks: DeviceDef = {
       const amber = e.phase === 'amber' || e.phase === 'redAmber'
       if (!green && !red && !amber) return
       const gain = gateGain(v.gate as string, e.id)
-      if (gain <= 0 || !firstOfSwitch(v.gate as string, e)) return
+      if (gain <= 0 || !firstOfSwitch(e.id, e.phase)) return
 
       const now = performance.now()
       recent = recent.filter((t) => now - t < WINDOW_MS)

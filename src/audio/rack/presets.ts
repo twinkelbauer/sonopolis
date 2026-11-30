@@ -73,15 +73,16 @@ export const PRESETS: Preset[] = [
         ],
       },
       {
-        // every switch of a highlighted light plays the splash bling the moment it flashes (no grid, no echo,
-        // so each sound pairs with one flash): height on screen picks the note, x the pan
+        // every flashing signal group of a highlighted intersection plays the splash bling the moment it flashes
+        // (no grid, no echo, so each sound pairs with one flash): height on screen picks the note, x the pan
         name: 'Lights',
         devices: [
-          { device: 'light-clicks', values: { gate: 'screen', decay: 0.8, red: 0.6, shine: 0.35, volume: -8 } },
-          { device: 'reverb', values: { decay: 2.5, mix: 0.25 } },
+          { device: 'light-clicks', values: { gate: 'screen', decay: 0.5, red: 0.6, shine: 0.35, volume: -8 } },
+          { device: 'reverb', values: { decay: 1.5, mix: 0.15 } },
         ],
       },
-      { name: 'Bass', devices: [{ device: 'signal-bass', values: { gate: 'screen', volume: -18 } }] },
+      // red thuds the moment it flashes, off the beat if need be: tight beats groovy here
+      { name: 'Bass', devices: [{ device: 'signal-bass', values: { gate: 'screen', grid: 'off', volume: -18 } }] },
     ],
     master: glueMaster,
     mappings: [

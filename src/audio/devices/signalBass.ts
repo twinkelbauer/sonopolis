@@ -8,11 +8,13 @@ import type { DeviceDef, ParamValue } from './types'
 
 /** Without the clock, at most one bass note per this many ms. */
 const FREE_GAP_MS = 600
+/** Grid off: at most one note per this many ms, short enough that nearly every red gets its note. */
+const TIGHT_GAP_MS = 120
 
 /**
  * One mono bass voice played by red phases of lights inside the Gate (default: focused intersections) (docs/planning/audio-harmony.md):
- * root or fifth of the current chord in octave 2, quantized to the next 8th, at most one note per beat.
- * More reds in a beat raise velocity and filter instead of adding notes.
+ * root or fifth of the current chord in octave 2. Grid 8n: quantized to the next 8th, at most one note per beat;
+ * more reds in a beat raise velocity and filter instead of adding notes. Grid off: plays the moment the light flashes.
  */
 export const signalBass: DeviceDef = {
   id: 'signal-bass',
@@ -21,6 +23,7 @@ export const signalBass: DeviceDef = {
   kind: 'source',
   params: [
     { type: 'select', key: 'gate', label: 'Gate', options: GATES, default: 'focus' },
+    { type: 'select', key: 'grid', label: 'Grid', options: ['8n', 'off'], default: '8n' },
     { type: 'knob', key: 'cutoff', label: 'Cutoff', min: 80, max: 2000, default: 260, log: true, format: hz },
     { type: 'knob', key: 'decay', label: 'Decay', min: 0.1, max: 3, default: 0.6, log: true, format: sec },
     { type: 'knob', key: 'glide', label: 'Glide', min: 0, max: 0.3, default: 0.04, format: sec },
@@ -64,6 +67,14 @@ export const signalBass: DeviceDef = {
 
     const unsubPhase = onPhaseChange((e) => {
       if (e.phase !== 'red' || gateGain(v.gate as string, e.id) <= 0 || !firstOfGroup(v.gate as string, e)) return
+      if (v.grid === 'off') {
+        const now = performance.now()
+        if (now - lastFree < TIGHT_GAP_MS) return
+        lastFree = now
+        pending = [e.id]
+        play(Tone.immediate() + 0.005)
+        return
+      }
       if (clock.getState().running) {
         if (pending.length < 16) pending.push(e.id)
         return

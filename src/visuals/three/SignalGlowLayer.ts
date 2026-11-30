@@ -63,8 +63,8 @@ const FRAG = /* glsl */ `
     float r = length(vUv);
     float age = max(0.0, uTime - vChangedAt);
 
-    // Smooth color crossfade from the previous phase.
-    vec3 col = mix(vPrev, vColor, smoothstep(0.0, 0.45, age));
+    // Quick color crossfade from the previous phase, fast enough to land with the light's click.
+    vec3 col = mix(vPrev, vColor, smoothstep(0.0, 0.12, age));
 
     // Gentle per-light breathing so the scene never looks frozen.
     float breath = 0.88 + 0.12 * sin(uTime * 1.4 + vSeed * 6.2831);
