@@ -1,15 +1,17 @@
 import { useEffect, useState } from 'react'
 import * as Tone from 'tone'
-import { setBpm, startClock } from '../clock'
+import { clock, setBpm, startClock } from '../clock'
+import { getMasterInput } from '../engine'
 import { DEVICES } from '../devices'
 import type { DeviceDef, ParamValue } from '../devices/types'
-import { modulation, startLearn, unmap, useModulation, type Mapping } from '../modulation/mappings'
+import { addMappings, modulation, startLearn, unmap, useModulation, type Mapping } from '../modulation/mappings'
 import { Chain, type RackDevice, type RackOps } from './Chain'
 import { ClockControls } from './ClockControls'
 import { createTaps } from './Displays'
 import * as graph from './graph'
 import { isSilenced, Mixer, type MixTrack } from './Mixer'
 import { PRESETS, type Preset } from './presets'
+import { readSharedRack, shareUrl, snapshot } from './share'
 import './rack.css'
 
 type Chains = Record<string, RackDevice[]>
@@ -17,6 +19,8 @@ type View = 'devices' | 'mixer'
 
 let nextUid = 1
 let nextTrackId = 2
+/** A rack from a share link (`#rack=…`), loaded once audio has started. Read once, so StrictMode can't load it twice. */
+let sharedRack = readSharedRack()
 
 const MIN_HEIGHT = 140
 const HEIGHT_KEY = 'rack-height'
@@ -38,6 +42,29 @@ export function DeviceRack() {
   const [view, setView] = useState<View | null>(null)
   const learning = useModulation((s) => s.learning)
   const [height, setHeight] = useState(() => clampHeight(Number(localStorage.getItem(HEIGHT_KEY)) || 248))
+  const [copied, setCopied] = useState(false)
+
+  // Opened from a share link: rebuild that rack as soon as the enter click has started audio.
+  useEffect(() => {
+    const preset = sharedRack
+    if (!preset) return
+    sharedRack = null
+    getMasterInput().then(() => loadPreset(preset))
+  }, [])
+
+  /** Put the whole rack into the URL, copy it and keep it in the address bar (so a reload restores it). */
+  async function share() {
+    const url = shareUrl(snapshot(tracks, chains, modulation.getState().mappings, clock.getState().bpm))
+    history.replaceState(null, '', url)
+    try {
+      await navigator.clipboard.writeText(url)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 1500)
+    } catch (e) {
+      console.error('[audio] could not copy the share link', e)
+      prompt('Copy this link', url)
+    }
+  }
 
   useEffect(() => localStorage.setItem(HEIGHT_KEY, String(height)), [height])
   useEffect(() => {
@@ -149,6 +176,7 @@ export function DeviceRack() {
     } catch (e) {
       console.error(`[audio] failed to add device "${def.name}" (uid ${uid}) to chain ${chain}`, { values }, e)
     }
+    return uid
   }
 
   /** Replace every track with the preset's tracks, then start the clock at its tempo. */
@@ -159,14 +187,23 @@ export function DeviceRack() {
       unmapDevices((chains[key] ?? []).map((d) => d.uid))
       graph.disposeTrack(key)
     })
-    const fresh = preset.tracks.map((pt) => ({ ...newTrack(nextTrackId++), name: pt.name, volume: pt.volume ?? 0 }))
+    const fresh = preset.tracks.map((pt) => ({
+      ...newTrack(nextTrackId++),
+      name: pt.name,
+      volume: pt.volume ?? 0,
+      pan: pt.pan ?? 0,
+      muted: pt.muted ?? false,
+      solo: pt.solo ?? false,
+    }))
     setTracks(fresh)
     setChains(Object.fromEntries(fresh.map((t) => [graph.trackChain(t.id), []])))
     setActiveId(fresh[0].id)
     setView('devices')
 
+    // uid of each preset device by [track][device], so mappings can find them
+    const uids: (number | undefined)[][] = preset.tracks.map(() => [])
     for (const [i, pt] of preset.tracks.entries()) {
-      for (const pd of pt.devices) {
+      for (const [j, pd] of pt.devices.entries()) {
         const def = DEVICES.find((d) => d.id === pd.device)
         if (!def) {
           console.warn(`[audio] preset "${preset.name}": unknown device "${pd.device}"`)
@@ -174,9 +211,24 @@ export function DeviceRack() {
         }
         const unknown = Object.keys(pd.values ?? {}).filter((k) => !def.params.some((p) => p.key === k))
         if (unknown.length) console.warn(`[audio] preset "${preset.name}": ${def.name} has no param ${unknown.join(', ')}`)
-        await add(graph.trackChain(fresh[i].id), def, pd.values)
+        const uid = await add(graph.trackChain(fresh[i].id), def, pd.values)
+        uids[i][j] = uid
+        if (pd.on === false) {
+          graph.setSlotOn(uid, false)
+          updateDevice(uid, (d) => ({ ...d, on: false }))
+        }
       }
     }
+
+    addMappings(
+      (preset.mappings ?? []).flatMap((m) => {
+        const modUid = uids[m.mod[0]]?.[m.mod[1]]
+        const targetUid = uids[m.target[0]]?.[m.target[1]]
+        return modUid !== undefined && targetUid !== undefined
+          ? [{ modUid, targetUid, key: m.key, min: m.min, max: m.max }]
+          : []
+      }),
+    )
 
     setBpm(preset.bpm)
     try {
@@ -302,6 +354,13 @@ export function DeviceRack() {
             </option>
           ))}
         </select>
+        <button
+          className="rack-share"
+          title="Copy a link that reopens this rack: tracks, devices, knobs, mixer, mappings and tempo"
+          onClick={share}
+        >
+          {copied ? 'Link copied ✓' : 'Share'}
+        </button>
         <ClockControls />
       </div>
 

@@ -4,19 +4,35 @@ import type { ParamValue } from '../devices/types'
 export interface PresetDevice {
   device: string
   values?: Record<string, ParamValue>
+  /** Power switch (default on) */
+  on?: boolean
 }
 
 export interface PresetTrack {
   name: string
   /** Mixer fader in dB (default 0) */
   volume?: number
+  /** -1 (left) .. 1 (right), default 0 */
+  pan?: number
+  muted?: boolean
+  solo?: boolean
   devices: PresetDevice[]
+}
+
+/** A modulator → knob mapping. Devices are addressed as [track index, device index]. */
+export interface PresetMapping {
+  mod: [number, number]
+  target: [number, number]
+  key: string
+  min: number
+  max: number
 }
 
 export interface Preset {
   name: string
   bpm: number
   tracks: PresetTrack[]
+  mappings?: PresetMapping[]
 }
 
 const roomVerb = { device: 'reverb', values: { decay: 7, mix: 0.35 } }

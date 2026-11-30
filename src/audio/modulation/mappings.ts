@@ -57,6 +57,11 @@ export function mapKnob(targetUid: number, key: string, current: number) {
   })
 }
 
+/** Adds ready-made mappings, e.g. from a preset or a shared link. */
+export function addMappings(list: Omit<Mapping, 'id'>[]) {
+  modulation.setState((s) => ({ mappings: [...s.mappings, ...list.map((m) => ({ ...m, id: nextId++ }))] }))
+}
+
 export function setRange(id: number, patch: Partial<Pick<Mapping, 'min' | 'max'>>) {
   modulation.setState((s) => ({ mappings: s.mappings.map((m) => (m.id === id ? { ...m, ...patch } : m)) }))
 }

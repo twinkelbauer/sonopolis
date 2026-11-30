@@ -31,6 +31,8 @@ Signal flow: `voices/* + rack devices → fx/chain.ts (filter → FeedbackDelay 
 
 `rack/presets.ts` lists ready-made racks (tracks, devices with param overrides, mixer volume, BPM). The "Preset…" select in the tab bar replaces all tracks and starts the clock. Unknown device ids or param keys log a warning on load. **New preset:** add one entry to `PRESETS`.
 
+**Share links:** the "Share" button in the tab bar copies a URL with the whole rack in its hash (`#rack=…`, a `Preset` as base64url JSON). It stores tracks, devices with non-default params, power switches, mixer settings, modulator mappings and BPM. It also puts the link in the address bar, so a reload restores the rack. Opening a link loads the rack right after the enter click, the same way a preset loads. Code in `rack/share.ts`. Optional preset fields (`on`, `pan`, `muted`, `solo`, `mappings`) work in hand-written presets too.
+
 ## Modulators: map data onto knobs
 
 - **Signal device** (`devices/signal.ts`, group "Modulators"): makes no sound, turns map data into a 0..1 control value and shows it as a scrolling trace. Audio from the left passes through. Processing: source → Lo/Hi (stretch a narrow range to 0..1) → Curve → Invert → Smooth. Decay shapes the envelope of trigger sources. Its power switch freezes the mapped knobs.
