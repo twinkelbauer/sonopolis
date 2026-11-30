@@ -1,3 +1,5 @@
+import { createStore } from 'zustand/vanilla'
+
 /**
  * Hamburg's 7 districts (Bezirke), simplified to ~100 m for point-in-polygon lookups.
  * Source: LGV Hamburg WFS HH_WFS_Verwaltungsgrenzen, layer app:bezirke (fetched 2026-11-30), EPSG:4326.
@@ -28,4 +30,21 @@ export function districtAt(lon: number, lat: number): string | null {
     }
   }
   return null
+}
+
+/**
+ * Whether the map should outline the districts, and which one the map center is in.
+ * Written by audio (the District Drone shows them while it exists), read by visuals.
+ */
+export const districtView = createStore<{ users: number; current: string | null }>(() => ({ users: 0, current: null }))
+
+/** Call when a district-driven sound starts; returns the matching release. */
+export function showDistricts(): () => void {
+  districtView.setState((s) => ({ users: s.users + 1 }))
+  let released = false
+  return () => {
+    if (released) return
+    released = true
+    districtView.setState((s) => ({ users: Math.max(0, s.users - 1) }))
+  }
 }

@@ -2,7 +2,7 @@ import * as Tone from 'tone'
 import { createDeduper, inFocus } from '../../core/listening'
 import { onPhaseChange } from '../../core/traffic'
 import { viewport } from '../../core/viewport'
-import { DISTRICTS, districtAt } from '../districts'
+import { DISTRICTS, districtAt, districtView, showDistricts } from '../../core/districts'
 import { db, fixed, pct, sec } from './format'
 import type { DeviceDef, ParamValue } from './types'
 
@@ -118,6 +118,7 @@ export const districtDrone: DeviceDef = {
       pad.triggerAttack(notesOf(preset), now + 0.05, 0.6)
       sub.frequency.rampTo(Tone.Frequency(preset.root - 12, 'midi').toFrequency(), fade)
       applyLevels(fade)
+      districtView.setState({ current: name })
       console.info(`[audio] district drone: ${name}`)
     }
 
@@ -148,6 +149,7 @@ export const districtDrone: DeviceDef = {
     }, 500)
 
     out.volume.value = v.volume as number
+    const hideDistricts = showDistricts()
     follow()
 
     return {
@@ -165,6 +167,7 @@ export const districtDrone: DeviceDef = {
         unsubViewport()
         unsubPhase()
         clearInterval(timer)
+        hideDistricts()
         ;[...pads, sub, subGain, noise, noiseFilter, noiseGain, filter, out].forEach((n) => n.dispose())
       },
     }

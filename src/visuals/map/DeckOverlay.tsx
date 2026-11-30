@@ -3,6 +3,7 @@ import { useControls } from 'leva'
 import { useEffect } from 'react'
 import { useControl, useMap } from 'react-map-gl/maplibre'
 import { getCarCounters, onCarsChanged } from '../../core/cars'
+import { districtView } from '../../core/districts'
 import { listening } from '../../core/listening'
 import { getTrafficSignals, onSignalsChanged } from '../../core/traffic'
 import { DECK_LAYERS } from '../layers'
@@ -43,6 +44,7 @@ export function DeckOverlay() {
     const offSignals = onSignalsChanged(() => (dirty = true))
     const offCars = onCarsChanged(() => (dirty = true))
     const offListening = listening.subscribe(() => (dirty = true))
+    const offDistricts = districtView.subscribe(() => (dirty = true))
 
     const tick = () => {
       raf = requestAnimationFrame(tick)
@@ -76,6 +78,7 @@ export function DeckOverlay() {
       offSignals()
       offCars()
       offListening()
+      offDistricts()
       map?.off('move', onMove)
     }
   }, [overlay, map, glowScale, showCars])
