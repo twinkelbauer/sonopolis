@@ -9,6 +9,7 @@ Signal flow: `voices/* + rack devices → fx/chain.ts (filter → FeedbackDelay 
 `rack/DeviceRack.tsx` starts empty. The "+" button adds devices from `devices/index.ts`. Each device gets a header with an on/off switch and a remove button, plus knobs and choosers generated from its param specs. Knobs: drag up or down, hold Shift for fine control, double-click to reset.
 
 - **New device:** create `devices/<name>.ts` exporting a `DeviceDef` (`params` + `create()` → `{ output, set, dispose }`), then add one line to `devices/index.ts`. Devices contain no UI code; the rack renders them from `params`.
+- **Displays:** every device automatically gets a live oscilloscope and spectrum of its output (analysers tapped off its rack channel). A device can also declare data-only `displays` (`DisplaySpec` in `devices/types.ts`): `lfo` (a scrolling LFO shape) and `filter` (frequency response, optionally animated by the LFO). `rack/Displays.tsx` draws them. Add new display types there.
 - `devices/lfoSynth.ts`: drone oscillator → lowpass → amp, with an LFO targeting pitch, filter or amp.
 - Rack devices connect to `getMasterInput()` from `engine.ts`.
 

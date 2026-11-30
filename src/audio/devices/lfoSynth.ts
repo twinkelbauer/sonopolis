@@ -22,6 +22,15 @@ export const lfoSynth: DeviceDef = {
     { type: 'knob', key: 'depth', label: 'Depth', min: 0, max: 1, default: 0.5, format: (v) => `${Math.round(v * 100)} %` },
     { type: 'knob', key: 'volume', label: 'Volume', min: -48, max: 0, default: -14, format: (v) => `${v.toFixed(1)} dB` },
   ],
+  displays: [
+    { type: 'lfo', wave: 'lfoWave', rate: 'rate', depth: 'depth', target: 'target' },
+    {
+      type: 'filter',
+      cutoff: 'cutoff',
+      reso: 'reso',
+      mod: { depth: 'depth', octaves: 3, when: { key: 'target', equals: 'filter' } },
+    },
+  ],
 
   create(initial) {
     const osc = new Tone.Oscillator()

@@ -3,6 +3,7 @@ import * as Tone from 'tone'
 import { DEVICES } from '../devices'
 import type { DeviceDef, DeviceInstance, ParamValue } from '../devices/types'
 import { getMasterInput } from '../engine'
+import { Displays, createTaps, type Taps } from './Displays'
 import { Knob } from './Knob'
 import './rack.css'
 
@@ -11,6 +12,7 @@ interface RackDevice {
   def: DeviceDef
   values: Record<string, ParamValue>
   on: boolean
+  taps: Taps
 }
 
 interface Track {
@@ -24,7 +26,7 @@ interface Track {
  * Live audio side. Device → channel gain (on/off, fades) → track bus (mute) → master FX.
  * Kept outside React so sound keeps running no matter which tab is shown.
  */
-const liveDevices = new Map<number, { inst: DeviceInstance; channel: Tone.Gain }>()
+const liveDevices = new Map<number, { inst: DeviceInstance; channel: Tone.Gain; taps: Taps }>()
 const trackBuses = new Map<number, Tone.Gain>()
 let nextUid = 1
 let nextTrackId = 2
@@ -48,6 +50,8 @@ function disposeDevice(uid: number) {
   setTimeout(() => {
     slot.inst.dispose()
     slot.channel.dispose()
+    slot.taps.wave.dispose()
+    slot.taps.fft.dispose()
   }, FADE * 1000 + 100)
 }
 
@@ -104,15 +108,17 @@ export function DeviceRack() {
     const uid = nextUid++
     const trackId = active.id
     const values = Object.fromEntries(def.params.map((p) => [p.key, p.default]))
-    updateTrack(trackId, (t) => ({ ...t, devices: [...t.devices, { uid, def, values, on: true }] }))
+    const taps = createTaps()
+    updateTrack(trackId, (t) => ({ ...t, devices: [...t.devices, { uid, def, values, on: true, taps }] }))
 
     const bus = await getBus(trackId)
     const inst = def.create(values)
     const channel = new Tone.Gain(0)
     inst.output.connect(channel)
     channel.connect(bus)
+    channel.fan(taps.wave, taps.fft)
     channel.gain.rampTo(1, FADE)
-    liveDevices.set(uid, { inst, channel })
+    liveDevices.set(uid, { inst, channel, taps })
   }
 
   function setParam(uid: number, key: string, value: ParamValue) {
@@ -197,6 +203,7 @@ export function DeviceRack() {
                 ×
               </button>
             </div>
+            <Displays specs={d.def.displays} values={d.values} taps={d.taps} />
             <div className="device-body">
               {d.def.params.map((p) =>
                 p.type === 'knob' ? (

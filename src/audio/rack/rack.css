@@ -1,5 +1,5 @@
 .rack {
-  position: fixed; left: 0; right: 0; bottom: 0; height: 196px; display: flex; flex-direction: column;
+  position: fixed; left: 0; right: 0; bottom: 0; height: 248px; display: flex; flex-direction: column;
   background: #16181d; border-top: 1px solid #2c3039;
   font: 11px/1.2 system-ui, sans-serif; color: #c9ced8; user-select: none;
   transition: transform 0.2s ease;
@@ -39,6 +39,9 @@
 .device-close { background: none; border: none; color: #8a909c; font-size: 15px; line-height: 1; cursor: pointer; padding: 0 2px; }
 .device-close:hover { color: #fff; }
 .device-body { display: flex; align-items: center; gap: 4px; padding: 6px 8px; flex: 1; }
+.device-displays { display: flex; gap: 4px; padding: 6px 8px 0; }
+.display { background: #1b1e24; border: 1px solid #343944; border-radius: 2px; }
+.device-off .device-displays { opacity: 0.35; }
 
 .knob, .chooser { display: flex; flex-direction: column; align-items: center; gap: 3px; width: 56px; }
 .chooser { width: 76px; }
