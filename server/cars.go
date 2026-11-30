@@ -11,7 +11,7 @@ import (
 
 // Car counts from Hamburg's infrared detectors (iot.hamburg.de, service HH_STA_Verkehrsdaten_Kfz_Infrarotdetektoren).
 // One point per counting station; value = vehicles counted in the latest 5-minute interval.
-// Note: this data arrives in batches and can lag the present by up to a day.
+// New intervals normally arrive ~2-3 min after they end, but the feed has multi-hour outages; check updatedAt.
 const (
 	staHTTP   = "https://iot.hamburg.de/v1.1"
 	labelCars = "cars"
