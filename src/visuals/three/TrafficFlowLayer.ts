@@ -175,7 +175,7 @@ const FRAG = /* glsl */ `
 
     // Lights run in a thin core per lane (lv ~ 0.2) with a soft bloom around it.
     float off = lv - 0.2;
-    float laneShape = exp(-off * off / 0.004) * 1.6 + exp(-off * off / 0.05) * 0.45;
+    float laneShape = exp(-off * off / 0.004) * 1.3 + exp(-off * off / 0.05) * 0.22;
     vec2 c = lane(vSide > 0.0 ? 1.0 : -1.0);
 
     vec3 laneCol = vSide > 0.0 ? vec3(0.85, 0.95, 1.0) : vec3(1.0, 0.28, 0.62);
@@ -559,7 +559,7 @@ export function createTrafficFlowLayer(settings: TrafficFlowSettings): CustomLay
       const canvas = map.getCanvas()
       uniforms.uViewport.value.set(canvas.width, canvas.height)
       const dpr = devicePixelRatio
-      uniforms.uHalfWidth.value = Math.min(12, Math.max(1.4, 3.2 * Math.pow(2, (zoom - 15) * 0.8))) * dpr
+      uniforms.uHalfWidth.value = Math.min(8, Math.max(1.2, 2.6 * Math.pow(2, (zoom - 15) * 0.65))) * dpr
       // MapLibre uses 512 px tiles: 78271.5 m/px at zoom 0 on the equator.
       const lat = map.getCenter().lat
       uniforms.uPxPerMeter.value = (Math.pow(2, zoom) * dpr) / (78271.5 * Math.cos((lat * Math.PI) / 180))
