@@ -40,7 +40,45 @@ const roomVerb = { device: 'reverb', values: { decay: 7, mix: 0.35 } }
 /** Rack presets, offered in the tab bar. Loading one replaces all tracks and starts the clock. The first one loads on startup. */
 export const PRESETS: Preset[] = [
   {
-    // Default, loaded on page load: a steady four-on-the-floor house beat that the traffic lights play with.
+    // Default, loaded on page load: muffled under the splash, opens up when entering the map.
+    name: 'Streetlight Symphony',
+    bpm: 84,
+    tracks: [
+      {
+        // Signal modulator first: switching activity on screen opens the pad's filter
+        name: 'Pad',
+        devices: [
+          { device: 'signal', values: { source: 'lights: activity', smooth: 2 } },
+          { device: 'voicing', values: { harmony: 'follow', octave: 3, spread: 'open', attack: 3, release: 2.5, bright: 1000, volume: -25 } },
+          { device: 'reverb', values: { decay: 5, mix: 0.4 } },
+        ],
+      },
+      {
+        // share of green lights on screen makes the overtones shimmer faster
+        name: 'Overtones',
+        volume: -6,
+        devices: [
+          { device: 'signal', values: { source: 'lights: green', smooth: 3 } },
+          { device: 'overtones', values: { pitch: 73.4, partials: 8, shimmer: 0.1, volume: -22 } },
+        ],
+      },
+      {
+        name: 'Lights',
+        devices: [
+          { device: 'signal-bells', values: { harmony: 'follow', gate: 'screen', decay: 1.1, index: 10, shine: 0.5, volume: -8 } },
+          { device: 'delay', values: { mode: 'ping-pong', sync: '8n.', feedback: 0.22, mix: 0.18 } },
+          { device: 'reverb', values: { decay: 3, mix: 0.3 } },
+        ],
+      },
+      { name: 'Bass', devices: [{ device: 'signal-bass', values: { gate: 'screen', volume: -16 } }] },
+    ],
+    mappings: [
+      { mod: [0, 0], target: [0, 1], key: 'bright', min: 0.35, max: 0.75 },
+      { mod: [1, 0], target: [1, 1], key: 'shimmer', min: 0.3, max: 0.7 },
+    ],
+  },
+  {
+    // A steady four-on-the-floor house beat that the traffic lights play with.
     // Every Signal modulator sits first in its track (audio passes through) and drives a knob further right.
     name: 'City House',
     bpm: 124,
@@ -123,44 +161,6 @@ export const PRESETS: Preset[] = [
       { mod: [2, 0], target: [2, 2], key: 'cutoff', min: 0.33, max: 0.6 },
       { mod: [3, 0], target: [3, 2], key: 'cutoff', min: 0.3, max: 0.72 },
       { mod: [5, 0], target: [5, 1], key: 'volume', min: 0, max: 0.62 },
-    ],
-  },
-  {
-    // Former default: muffled under the splash, opens up when entering the map.
-    name: 'Streetlight Symphony',
-    bpm: 84,
-    tracks: [
-      {
-        // Signal modulator first: switching activity on screen opens the pad's filter
-        name: 'Pad',
-        devices: [
-          { device: 'signal', values: { source: 'lights: activity', smooth: 2 } },
-          { device: 'voicing', values: { harmony: 'follow', octave: 3, spread: 'open', attack: 3, release: 2.5, bright: 1000, volume: -25 } },
-          { device: 'reverb', values: { decay: 5, mix: 0.4 } },
-        ],
-      },
-      {
-        // share of green lights on screen makes the overtones shimmer faster
-        name: 'Overtones',
-        volume: -6,
-        devices: [
-          { device: 'signal', values: { source: 'lights: green', smooth: 3 } },
-          { device: 'overtones', values: { pitch: 73.4, partials: 8, shimmer: 0.1, volume: -22 } },
-        ],
-      },
-      {
-        name: 'Lights',
-        devices: [
-          { device: 'signal-bells', values: { harmony: 'follow', gate: 'screen', decay: 1.1, index: 10, shine: 0.5, volume: -8 } },
-          { device: 'delay', values: { mode: 'ping-pong', sync: '8n.', feedback: 0.22, mix: 0.18 } },
-          { device: 'reverb', values: { decay: 3, mix: 0.3 } },
-        ],
-      },
-      { name: 'Bass', devices: [{ device: 'signal-bass', values: { gate: 'screen', volume: -16 } }] },
-    ],
-    mappings: [
-      { mod: [0, 0], target: [0, 1], key: 'bright', min: 0.35, max: 0.75 },
-      { mod: [1, 0], target: [1, 1], key: 'shimmer', min: 0.3, max: 0.7 },
     ],
   },
   {
