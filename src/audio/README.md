@@ -18,6 +18,7 @@ Signal flow: `voices/* + rack devices → fx/chain.ts (filter → FeedbackDelay 
 - Effects: `filter.ts` (multimode filter with cutoff LFO), `amp.ts` (drive, tone, gain, pan), `delay.ts` (mono or ping-pong, synced or free, damped feedback), `reverb.ts` (convolution; decay changes are debounced because each one regenerates the impulse response), `chorus.ts`, `phaser.ts`, `crusher.ts` (bitcrusher), `autoPan.ts`.
 - Track buses connect to `getMasterInput()` from `engine.ts`.
 - `devices/stepSequencer.ts`: 16-step grid on the global clock with a built-in synth (pluck, bass, bell, kick, hat). Notes walk a minor pentatonic scale. "Density" can let a signal thin out the hits. Use it for rhythm when no data source delivers events.
+- `devices/drumKit.ts` ("909 Kit"): TR-909 samples, one step row per drum (BD, SD, CP, HH, OH, LT, RIM, RD), with closed hat choking open hat. Samples stream at runtime from `raw.githubusercontent.com/ritchse/tidal-drum-machines` (jsDelivr rejects that repo for size). Other machines there (TR-808, TR-707, LinnDrum, …) only need a different `BASE` and file names.
 - Param type `steps` (pattern string, `x` = on, `.` = off) renders as a toggle row. Devices can expose `currentStep()` to show a playhead.
 
 ## Global clock

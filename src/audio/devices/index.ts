@@ -3,6 +3,7 @@ import { autoPan } from './autoPan'
 import { chorus } from './chorus'
 import { crusher } from './crusher'
 import { delay } from './delay'
+import { drumKit } from './drumKit'
 import { filter } from './filter'
 import { granular } from './granular'
 import { phaser } from './phaser'
@@ -20,6 +21,7 @@ export const DEVICES: DeviceDef[] = [
   // sources
   lfoSynth,
   stepSequencer,
+  drumKit,
   unison,
   voicing,
   noise,
