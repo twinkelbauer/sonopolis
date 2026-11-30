@@ -24,10 +24,12 @@ So the stack change is mostly about the map library and a second, event-based co
 | App state | **zustand** | Small store for UI-level state (mode, viewport, audible count, mute); readable outside React (audio, map callbacks) without re-render storms |
 | Dev tuning | leva (keep), shown only with `?debug` | Tune the sound mapping by ear live, hide for the demo |
 | Styling | Plain CSS (keep `src/ui/styles.css`), no component library | A start screen and a small HUD do not justify one |
+| UI effects | **three.js** (plain, no R3F) via `src/ui/fx/ShaderCanvas.tsx` | Fullscreen GLSL shaders for the splash and other non-map effects; see [../frontend-effects.md](../frontend-effects.md) |
 
 ### Dropped / parked
 
-- **three, @react-three/fiber, drei, postprocessing**: removed. 3D effects (beams, extrusions) go through deck.gl layers on the map, not a separate canvas.
+- **@react-three/fiber, drei, postprocessing**: removed. 3D effects on the map (beams, extrusions) go through deck.gl layers, not a separate canvas.
+- **three** (2026-11-30): back, but only for UI effects not tied to map coordinates (splash screen shader). See [../frontend-effects.md](../frontend-effects.md).
 - **MapLibre 6**: deck.gl 9.4's MapLibre integration reads `map.transform`, which MapLibre 6 removed (crashes every frame). Stay on 5.x until deck.gl supports 6.
 - **mqtt.js in the browser**: only needed if we ever talk to TLD directly (fallback, see below). The backend should hand us a simpler realtime channel.
 
