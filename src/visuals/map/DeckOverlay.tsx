@@ -14,7 +14,16 @@ import { isAnimating, phaseVersion, pulseOf, pulseSettings } from './pulses'
  * something changed: pulses fading, phases changing, signals loading, or the debug panel.
  */
 export function DeckOverlay() {
-  const overlay = useControl(() => new MapboxOverlay({ interleaved: true, layers: [] }) as never) as MapboxOverlay
+  const overlay = useControl(
+    () =>
+      new MapboxOverlay({
+        interleaved: true,
+        layers: [],
+        // StrictMode mounts the overlay twice; both attach to MapLibre's WebGL context asynchronously.
+        // Without this, the second attach throws "WebGL context already attached to device" (seen in Firefox).
+        deviceProps: { _reuseDevices: true },
+      }) as never,
+  ) as MapboxOverlay
   const { current: map } = useMap()
 
   const { pulseDecayMs, glowScale, showCars } = useControls('map', {
