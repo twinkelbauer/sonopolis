@@ -1,0 +1,125 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"log"
+	"net/url"
+	"sync"
+	"time"
+
+	mqtt "github.com/eclipse/paho.mqtt.golang"
+)
+
+// Traffic Lights Data Hamburg (TLD).
+// Each Thing is a lane connection; its "primary_signal" datastream carries the signal state:
+// 0=dark, 1=red, 2=amber, 3=green, 4=red-amber, 5=amber-flashing, 6=green-flashing, 9=unknown.
+// That raw state is the point's value.
+const (
+	tldHTTP           = "https://tld.iot.hamburg.de/v1.1"
+	tldMQTT           = "tcp://tld.iot.hamburg.de:1883"
+	labelTrafficLight = "traffic lights"
+	stateUnknown      = 9
+)
+
+// The firehose topic: every observation on the server (~700 msgs/s), with the datastream id expanded
+// so we can map it to a point. One subscription instead of 20k per-datastream topics.
+const tldTopic = "v1.1/Observations?$select=phenomenonTime,result&$expand=Datastream($select=id,properties/layerName)"
+
+func lightID(datastreamID int64) string { return fmt.Sprintf("tl_%d", datastreamID) }
+
+// lastSeen buffers states for lights not registered yet (MQTT starts before the geometry load finishes).
+var lastSeen sync.Map // id -> Point (only Value and UpdatedAt are used)
+
+// loadTrafficLights registers one point per primary_signal datastream, positioned at its lane's centroid.
+func loadTrafficLights(ctx context.Context, s *Store) error {
+	q := url.Values{
+		"$top":    {"1000"},
+		"$select": {"@iot.id"},
+		"$expand": {"Locations($select=location),Datastreams($filter=properties/layerName eq 'primary_signal';$select=@iot.id)"},
+	}
+	n := 0
+	now := time.Now().UTC()
+	err := fetchAll(ctx, tldHTTP, "/Things", q, func(raw json.RawMessage) error {
+		var things []struct {
+			Locations   []Location `json:"Locations"`
+			Datastreams []struct {
+				ID int64 `json:"@iot.id"`
+			} `json:"Datastreams"`
+		}
+		if err := json.Unmarshal(raw, &things); err != nil {
+			return err
+		}
+		for _, t := range things {
+			if len(t.Locations) == 0 {
+				continue
+			}
+			lon, lat, ok := t.Locations[0].centroid()
+			if !ok {
+				continue
+			}
+			for _, ds := range t.Datastreams {
+				id := lightID(ds.ID)
+				if _, exists := s.Get(id); exists {
+					continue // keep live state on reload
+				}
+				p := Point{ID: id, Lat: lat, Lon: lon, Value: stateUnknown, Label: labelTrafficLight, UpdatedAt: now}
+				if seen, ok := lastSeen.LoadAndDelete(id); ok {
+					p.Value, p.UpdatedAt = seen.(Point).Value, seen.(Point).UpdatedAt
+				}
+				s.Upsert(p)
+				n++
+			}
+		}
+		return nil
+	})
+	log.Printf("[lights] registered %d new traffic lights", n)
+	return err
+}
+
+// streamTrafficLights subscribes to the TLD MQTT firehose and updates point values live.
+// paho reconnects automatically; we resubscribe in OnConnect.
+func streamTrafficLights(s *Store) mqtt.Client {
+	handler := func(_ mqtt.Client, m mqtt.Message) {
+		var obs struct {
+			PhenomenonTime string  `json:"phenomenonTime"`
+			Result         float64 `json:"result"`
+			Datastream     struct {
+				ID         int64 `json:"@iot.id"`
+				Properties struct {
+					LayerName string `json:"layerName"`
+				} `json:"properties"`
+			} `json:"Datastream"`
+		}
+		if json.Unmarshal(m.Payload(), &obs) != nil || obs.Datastream.Properties.LayerName != "primary_signal" {
+			return
+		}
+		at, err := time.Parse(time.RFC3339, obs.PhenomenonTime)
+		if err != nil {
+			at = time.Now().UTC()
+		}
+		id := lightID(obs.Datastream.ID)
+		if !s.SetValue(id, obs.Result, at) {
+			lastSeen.Store(id, Point{Value: obs.Result, UpdatedAt: at})
+		}
+	}
+
+	opts := mqtt.NewClientOptions().
+		AddBroker(tldMQTT).
+		SetClientID(fmt.Sprintf("sonopolis-%d", time.Now().UnixNano())).
+		SetAutoReconnect(true).
+		SetConnectRetry(true).
+		SetOnConnectHandler(func(c mqtt.Client) {
+			log.Printf("[lights] mqtt connected, subscribing")
+			if t := c.Subscribe(tldTopic, 0, handler); t.Wait() && t.Error() != nil {
+				log.Printf("[lights] subscribe failed: %v", t.Error())
+			}
+		}).
+		SetConnectionLostHandler(func(_ mqtt.Client, err error) {
+			log.Printf("[lights] mqtt connection lost: %v", err)
+		})
+	c := mqtt.NewClient(opts)
+	c.Connect() // non-blocking with ConnectRetry
+	return c
+}

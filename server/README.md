@@ -1,0 +1,23 @@
+# server/ — Go backend
+
+Implements [`docs/api/openapi.yaml`](../docs/api/openapi.yaml) (in-memory, CORS open) and fills it with live Hamburg traffic data.
+
+```
+cd server && go run .          # listens on :8080 (override with PORT=...)
+curl 'localhost:8080/points?label=traffic%20lights&bbox=9.98,53.54,10.01,53.56&limit=1000'
+```
+
+## Labels
+
+| label | source | one point per | `value` | `updatedAt` |
+| --- | --- | --- | --- | --- |
+| `traffic lights` | TLD MQTT firehose `tcp://tld.iot.hamburg.de:1883`, geometry from `https://tld.iot.hamburg.de/v1.1` | `primary_signal` datastream (~20k lane connections), id `tl_<datastreamId>`, at the lane's centroid | signal state: 0 dark, 1 red, 2 amber, 3 green, 4 red-amber, 5 amber-flashing, 6 green-flashing, 9 unknown | time of last phase change |
+| `cars` | `https://iot.hamburg.de/v1.1`, `Anzahl_Kfz_Zaehlstelle_5-Min`, polled every 5 min | counting station (~830), id `car_<datastreamId>` | vehicles in the latest 5-min interval | end of that interval |
+
+Points created through `POST /points` get ids `p_<hex>` and live next to the ingested ones (lost on restart).
+
+## Data facts (checked 2026-11-30)
+
+- Traffic lights: ~700 MQTT msgs/s on the firehose. Lights start as `9` and get a state on their first phase change; only part of the ~20k lanes are active at any time (partial coverage), the rest stay `9`.
+- TLD keeps only a **~7-day rolling history** over HTTP (`/Datastreams(<id>)/Observations`). Anything older must be recorded ourselves.
+- Car counts: history back to **2020** (pre-2026-03 streams are named "... (veraltet)"). New data arrives in batches and lags up to ~1 day, so "latest" is not real time.

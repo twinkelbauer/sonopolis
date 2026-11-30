@@ -17,6 +17,7 @@ Do not write tests (unit, integration, e2e) or add test frameworks. Speed is the
 - `src/core/`: shared signal bus contract. All signals are numbers 0..1. Teams communicate only through it.
 - `src/data/`, `src/audio/`, `src/visuals/`, `src/ui/`: one area per teammate. Stay inside the area you're working on. Each has a README with its entry point and extension pattern.
 - Add new voices or layers via the folder's own `index` file, not `App.tsx`.
+- `server/`: Go backend implementing `docs/api/openapi.yaml` (`cd server && go run .`, port 8080). Keep it in sync with the spec.
 - `docs/`: project documentation.
 - `docs/planning/`: hackathon planning (ideas, scope, task splits, decisions). Check here first for what is being built and who owns what; record new decisions here.
 
