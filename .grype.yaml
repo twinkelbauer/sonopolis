@@ -1,0 +1,7 @@
+# Grype config for the security workflow (.github/workflows/security.yml).
+# Every ignore needs a reason. Drop it as soon as the fix can be taken.
+ignore:
+  # maplibre-gl XSS in DOM.sanitize(), fixed only in maplibre-gl 6.x. v6 removed `map.transform`, which
+  # @deck.gl/mapbox 9.4 (our interleaved overlay) still reads, so upgrading breaks the map.
+  # Low exposure: we never feed untrusted HTML into popups or attribution. Remove once deck.gl supports maplibre 6.
+  - vulnerability: GHSA-jrc7-96c5-q579

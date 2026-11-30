@@ -1,0 +1,71 @@
+# CVE checks: dependencies (npm + Go), reachable Go vulns, and the shipped container images.
+# Runs on every push/PR and daily, so newly published CVEs show up even without code changes.
+# Accepted risks live in .grype.yaml (each with a reason). Actions are pinned to commit SHAs.
+name: security
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  dependencies:
+    name: dependency CVEs (npm, Go)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Grype scan of package-lock.json and server/go.sum
+        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
+        with:
+          path: .
+          config: .grype.yaml
+          fail-build: true
+          severity-cutoff: low
+          only-fixed: true
+          output-format: table
+
+  govulncheck:
+    name: govulncheck (server)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: golang/govulncheck-action@032d45514ae346b1db93c04b0c90b841c370344f # v1.1.0
+        with:
+          work-dir: server
+          go-version-file: server/go.mod
+
+  images:
+    name: image CVEs (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: app
+            context: .
+            file: Dockerfile
+          - name: server
+            context: server
+            file: server/Dockerfile
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build image
+        run: docker build --pull -t sonopolis-${{ matrix.name }}:scan -f ${{ matrix.file }} ${{ matrix.context }}
+      - name: Grype scan of the image
+        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
+        with:
+          image: sonopolis-${{ matrix.name }}:scan
+          config: .grype.yaml
+          fail-build: true
+          severity-cutoff: low
+          only-fixed: true
+          output-format: table

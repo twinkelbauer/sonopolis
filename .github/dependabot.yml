@@ -1,0 +1,31 @@
+# Dependency updates. Security updates arrive as soon as an advisory is published;
+# version updates come weekly, with minor and patch bumps grouped into one PR per ecosystem.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      npm-minor-patch:
+        update-types: [minor, patch]
+    ignore:
+      # maplibre-gl 6 removed `map.transform`, which @deck.gl/mapbox 9.4 still reads (see .grype.yaml).
+      - dependency-name: maplibre-gl
+        update-types: [version-update:semver-major]
+
+  - package-ecosystem: gomod
+    directory: /server
+    schedule:
+      interval: weekly
+    groups:
+      go-minor-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
