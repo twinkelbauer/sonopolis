@@ -1,11 +1,16 @@
 package main
 
 import (
+	"bufio"
 	"encoding/json"
 	"fmt"
+	"log"
+	"net"
 	"net/http"
+	"runtime/debug"
 	"strconv"
 	"strings"
+	"time"
 )
 
 // Routes implement docs/api/openapi.yaml. Keep them in sync with the spec.
@@ -78,7 +83,7 @@ func routes(s *Store, hub *Hub) http.Handler {
 		writeJSON(w, http.StatusOK, s.Labels())
 	})
 
-	return cors(mux)
+	return cors(logErrors(mux))
 }
 
 func parseBBox(v string) (*BBox, error) {
@@ -125,7 +130,50 @@ func writeJSON(w http.ResponseWriter, status int, v any) {
 }
 
 func writeErr(w http.ResponseWriter, status int, msg string) {
+	w.Header().Set("X-Error-Message", msg) // read by logErrors
 	writeJSON(w, status, map[string]string{"message": msg})
+}
+
+// statusRecorder captures the status code so logErrors can report failed requests.
+type statusRecorder struct {
+	http.ResponseWriter
+	status int
+}
+
+func (r *statusRecorder) WriteHeader(code int) {
+	r.status = code
+	r.ResponseWriter.WriteHeader(code)
+}
+
+// Hijack keeps WebSocket upgrades working through the wrapper.
+func (r *statusRecorder) Hijack() (net.Conn, *bufio.ReadWriter, error) {
+	hj, ok := r.ResponseWriter.(http.Hijacker)
+	if !ok {
+		return nil, nil, fmt.Errorf("response writer does not support hijacking")
+	}
+	r.status = http.StatusSwitchingProtocols
+	return hj.Hijack()
+}
+
+func (r *statusRecorder) Unwrap() http.ResponseWriter { return r.ResponseWriter }
+
+// logErrors logs every request that ends in 4xx/5xx and turns panics into logged 500s.
+func logErrors(h http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		rec := &statusRecorder{ResponseWriter: w, status: http.StatusOK}
+		start := time.Now()
+		defer func() {
+			if p := recover(); p != nil {
+				log.Printf("[http] PANIC %s %s: %v\n%s", r.Method, r.URL, p, debug.Stack())
+				writeErr(rec, http.StatusInternalServerError, "internal error")
+			}
+			if rec.status >= 400 {
+				log.Printf("[http] %s %s -> %d (%s): %s", r.Method, r.URL, rec.status,
+					time.Since(start).Round(time.Millisecond), w.Header().Get("X-Error-Message"))
+			}
+		}()
+		h.ServeHTTP(rec, r)
+	})
 }
 
 func cors(h http.Handler) http.Handler {

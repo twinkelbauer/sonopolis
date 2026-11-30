@@ -25,7 +25,7 @@ func loadCars(ctx context.Context, s *Store) error {
 		"$filter": {"properties/layerName eq 'Anzahl_Kfz_Zaehlstelle_5-Min' and not substringof('veraltet',name)"},
 		"$expand": {"Thing($select=@iot.id;$expand=Locations($select=location)),Observations($top=1;$orderby=phenomenonTime desc;$select=phenomenonTime,result)"},
 	}
-	n := 0
+	n, noGeom, noObs := 0, 0, 0
 	err := fetchAll(ctx, staHTTP, "/Datastreams", q, func(raw json.RawMessage) error {
 		var streams []struct {
 			ID    int64 `json:"@iot.id"`
@@ -41,11 +41,17 @@ func loadCars(ctx context.Context, s *Store) error {
 			return err
 		}
 		for _, ds := range streams {
-			if len(ds.Thing.Locations) == 0 || len(ds.Observations) == 0 {
+			if len(ds.Observations) == 0 {
+				noObs++
+				continue
+			}
+			if len(ds.Thing.Locations) == 0 {
+				noGeom++
 				continue
 			}
 			lon, lat, ok := ds.Thing.Locations[0].centroid()
 			if !ok {
+				noGeom++
 				continue
 			}
 			obs := ds.Observations[0]
@@ -57,7 +63,7 @@ func loadCars(ctx context.Context, s *Store) error {
 		}
 		return nil
 	})
-	log.Printf("[cars] updated %d counting stations", n)
+	log.Printf("[cars] updated %d counting stations (skipped: %d without observations, %d without usable location)", n, noObs, noGeom)
 	return err
 }
 
@@ -71,6 +77,7 @@ func intervalEnd(v string) time.Time {
 	}
 	t, err := time.Parse(time.RFC3339, v)
 	if err != nil {
+		log.Printf("[cars] bad phenomenonTime %q: %v", v, err)
 		return time.Now().UTC()
 	}
 	return t

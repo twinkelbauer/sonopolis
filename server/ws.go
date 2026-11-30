@@ -88,6 +88,9 @@ func (h *Hub) broadcast(c Change) {
 		}
 	}
 	h.mu.RUnlock()
+	if len(slow) > 0 {
+		log.Printf("[ws] dropping %d slow client(s): send queue full", len(slow))
+	}
 	for _, cl := range slow {
 		h.remove(cl)
 	}
@@ -105,8 +108,10 @@ func (h *Hub) remove(cl *wsClient) {
 func (h *Hub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	conn, err := websocket.Accept(w, r, &websocket.AcceptOptions{InsecureSkipVerify: true}) // any origin, like CORS
 	if err != nil {
+		log.Printf("[ws] accept from %s: %v", r.RemoteAddr, err)
 		return
 	}
+	log.Printf("[ws] client connected: %s", r.RemoteAddr)
 	conn.SetReadLimit(64 << 10)
 	ctx, cancel := context.WithCancel(r.Context())
 	defer cancel()
@@ -133,10 +138,16 @@ func (h *Hub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				err := conn.Write(wctx, websocket.MessageText, msg)
 				c()
 				if err != nil {
+					if ctx.Err() == nil {
+						log.Printf("[ws] write to %s: %v", r.RemoteAddr, err)
+					}
 					return
 				}
 			case <-ping.C:
-				if conn.Ping(ctx) != nil {
+				if err := conn.Ping(ctx); err != nil {
+					if ctx.Err() == nil {
+						log.Printf("[ws] ping %s: %v", r.RemoteAddr, err)
+					}
 					return
 				}
 			case <-ctx.Done():
@@ -149,11 +160,17 @@ func (h *Hub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	for {
 		_, data, err := conn.Read(ctx)
 		if err != nil {
+			if s := websocket.CloseStatus(err); s == websocket.StatusNormalClosure || s == websocket.StatusGoingAway {
+				log.Printf("[ws] client disconnected: %s", r.RemoteAddr)
+			} else if ctx.Err() == nil {
+				log.Printf("[ws] read from %s: %v", r.RemoteAddr, err)
+			}
 			conn.CloseNow()
 			return
 		}
 		var m subscribeMsg
-		if json.Unmarshal(data, &m) != nil || m.Type != "subscribe" {
+		if err := json.Unmarshal(data, &m); err != nil || m.Type != "subscribe" {
+			log.Printf("[ws] bad message from %s (err=%v): %s", r.RemoteAddr, err, snippet(data))
 			h.sendTo(cl, map[string]string{"type": "error", "message": `expected {"type":"subscribe",...}`})
 			continue
 		}
@@ -167,6 +184,7 @@ func (h *Hub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		if len(m.BBox) == 4 {
 			f.bbox = &BBox{m.BBox[0], m.BBox[1], m.BBox[2], m.BBox[3]}
 		} else if len(m.BBox) != 0 {
+			log.Printf("[ws] bad bbox from %s: %v", r.RemoteAddr, m.BBox)
 			h.sendTo(cl, map[string]string{"type": "error", "message": "bbox must be [minLon,minLat,maxLon,maxLat]"})
 			continue
 		}
@@ -203,6 +221,7 @@ func (h *Hub) queue(cl *wsClient, v any) {
 	select {
 	case cl.send <- msg:
 	default:
+		log.Printf("[ws] send queue full, dropped %d-byte message", len(msg))
 	}
 }
 

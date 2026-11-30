@@ -15,11 +15,27 @@ export const getMasterInput = () => masterInput
 export async function startAudio() {
   if (started) return
   started = true
-  await Tone.start()
+  try {
+    await Tone.start()
+  } catch (e) {
+    started = false // allow retry from another click
+    console.error('[audio] Tone.start() failed', e)
+    throw e
+  }
 
-  const fx = await createFxChain()
+  const fx = await createFxChain().catch((e) => {
+    console.error('[audio] master FX chain failed to build', e)
+    throw e
+  })
   resolveMaster(fx.input)
-  const voices = await Promise.all(VOICES.map((make) => make()))
+  const voices = await Promise.all(
+    VOICES.map((make, i) =>
+      make().catch((e) => {
+        console.error(`[audio] voice #${i} (${make.name || 'anonymous'}) failed to build`, e)
+        throw e
+      }),
+    ),
+  )
   voices.forEach((v) => v.output.connect(fx.input))
 
   // Control loop: push signal values into audio params ~20x/s.

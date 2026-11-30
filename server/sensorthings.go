@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"net/url"
 	"time"
@@ -21,26 +22,38 @@ func fetchAll(ctx context.Context, base, path string, q url.Values, onPage func(
 		}
 		res, err := httpClient.Do(req)
 		if err != nil {
-			return err
+			return fmt.Errorf("GET %s: %w", next, err)
+		}
+		body, err := io.ReadAll(res.Body)
+		res.Body.Close()
+		if err != nil {
+			return fmt.Errorf("read %s: %w", next, err)
+		}
+		if res.StatusCode != http.StatusOK {
+			return fmt.Errorf("GET %s: %s: %s", next, res.Status, snippet(body))
 		}
 		var page struct {
 			Value    json.RawMessage `json:"value"`
 			NextLink string          `json:"@iot.nextLink"`
 		}
-		err = json.NewDecoder(res.Body).Decode(&page)
-		res.Body.Close()
-		if res.StatusCode != http.StatusOK {
-			return fmt.Errorf("GET %s: %s", next, res.Status)
-		}
-		if err != nil {
-			return fmt.Errorf("decode %s: %w", next, err)
+		if err := json.Unmarshal(body, &page); err != nil {
+			return fmt.Errorf("decode %s: %w: %s", next, err, snippet(body))
 		}
 		if err := onPage(page.Value); err != nil {
-			return err
+			return fmt.Errorf("page %s: %w", next, err)
 		}
 		next = page.NextLink
 	}
 	return nil
+}
+
+// snippet shortens a response body for log output.
+func snippet(b []byte) string {
+	const max = 300
+	if len(b) > max {
+		return string(b[:max]) + "…"
+	}
+	return string(b)
 }
 
 // Location is a SensorThings location (GeoJSON Feature or bare geometry).

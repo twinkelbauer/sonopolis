@@ -89,8 +89,12 @@ export function DeviceRack() {
     const device: RackDevice = { uid, def, values, on: true, taps, ...(def.kind === 'mixer' && { strips: [] }) }
     setChains((cs) => ({ ...cs, [chain]: [...(cs[chain] ?? []), device] }))
     graph.appendToChain(chain, uid)
-    await graph.ready(chain)
-    graph.addSlot(chain, uid, def, values, taps)
+    try {
+      await graph.ready(chain)
+      graph.addSlot(chain, uid, def, values, taps)
+    } catch (e) {
+      console.error(`[audio] failed to add device "${def.name}" (uid ${uid}) to chain ${chain}`, { values }, e)
+    }
   }
 
   function setChain(chain: string, devices: RackDevice[]) {

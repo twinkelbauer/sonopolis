@@ -39,7 +39,7 @@ func loadTrafficLights(ctx context.Context, s *Store) error {
 		"$select": {"@iot.id"},
 		"$expand": {"Locations($select=location),Datastreams($filter=properties/layerName eq 'primary_signal';$select=@iot.id)"},
 	}
-	n := 0
+	n, noGeom := 0, 0
 	now := time.Now().UTC()
 	err := fetchAll(ctx, tldHTTP, "/Things", q, func(raw json.RawMessage) error {
 		var things []struct {
@@ -53,10 +53,12 @@ func loadTrafficLights(ctx context.Context, s *Store) error {
 		}
 		for _, t := range things {
 			if len(t.Locations) == 0 {
+				noGeom++
 				continue
 			}
 			lon, lat, ok := t.Locations[0].centroid()
 			if !ok {
+				noGeom++
 				continue
 			}
 			for _, ds := range t.Datastreams {
@@ -74,7 +76,7 @@ func loadTrafficLights(ctx context.Context, s *Store) error {
 		}
 		return nil
 	})
-	log.Printf("[lights] registered %d new traffic lights", n)
+	log.Printf("[lights] registered %d new traffic lights (%d things skipped: no usable location)", n, noGeom)
 	return err
 }
 
@@ -92,11 +94,16 @@ func streamTrafficLights(s *Store) mqtt.Client {
 				} `json:"properties"`
 			} `json:"Datastream"`
 		}
-		if json.Unmarshal(m.Payload(), &obs) != nil || obs.Datastream.Properties.LayerName != "primary_signal" {
+		if err := json.Unmarshal(m.Payload(), &obs); err != nil {
+			mqttErrs.report("bad payload: %v: %s", err, snippet(m.Payload()))
+			return
+		}
+		if obs.Datastream.Properties.LayerName != "primary_signal" {
 			return
 		}
 		at, err := time.Parse(time.RFC3339, obs.PhenomenonTime)
 		if err != nil {
+			mqttErrs.report("bad phenomenonTime %q on datastream %d: %v", obs.PhenomenonTime, obs.Datastream.ID, err)
 			at = time.Now().UTC()
 		}
 		id := lightID(obs.Datastream.ID)
@@ -118,8 +125,43 @@ func streamTrafficLights(s *Store) mqtt.Client {
 		}).
 		SetConnectionLostHandler(func(_ mqtt.Client, err error) {
 			log.Printf("[lights] mqtt connection lost: %v", err)
+		}).
+		SetReconnectingHandler(func(_ mqtt.Client, _ *mqtt.ClientOptions) {
+			log.Printf("[lights] mqtt reconnecting to %s", tldMQTT)
 		})
 	c := mqtt.NewClient(opts)
-	c.Connect() // non-blocking with ConnectRetry
+	t := c.Connect() // non-blocking with ConnectRetry
+	go func() {
+		if t.Wait() && t.Error() != nil {
+			log.Printf("[lights] mqtt connect failed: %v", t.Error())
+		}
+	}()
 	return c
+}
+
+// rateLog logs at most once per interval and reports how many messages were suppressed,
+// so a broken firehose stays visible without flooding the log (~700 msgs/s).
+type rateLog struct {
+	mu         sync.Mutex
+	prefix     string
+	every      time.Duration
+	last       time.Time
+	suppressed int
+}
+
+var mqttErrs = &rateLog{prefix: "[lights] mqtt", every: 10 * time.Second}
+
+func (r *rateLog) report(format string, args ...any) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if time.Since(r.last) < r.every {
+		r.suppressed++
+		return
+	}
+	msg := fmt.Sprintf(format, args...)
+	if r.suppressed > 0 {
+		msg += fmt.Sprintf(" (+%d similar suppressed)", r.suppressed)
+	}
+	log.Printf("%s %s", r.prefix, msg)
+	r.last, r.suppressed = time.Now(), 0
 }

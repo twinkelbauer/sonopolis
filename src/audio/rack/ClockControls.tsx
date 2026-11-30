@@ -15,8 +15,12 @@ export function ClockControls() {
         title={running ? 'Stop clock' : 'Start clock'}
         onClick={async () => {
           if (running) return stopClock()
-          await Tone.start()
-          startClock()
+          try {
+            await Tone.start()
+            startClock()
+          } catch (e) {
+            console.error('[audio] clock start failed', e)
+          }
         }}
       >
         {running ? '■' : '▶'}

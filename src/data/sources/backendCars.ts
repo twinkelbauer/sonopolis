@@ -47,12 +47,20 @@ export function startBackendCars() {
       ws.send(JSON.stringify({ type: 'subscribe', labels: [LABEL] }))
     }
     ws.onmessage = (e) => {
-      const m = JSON.parse(e.data) as ServerMessage
+      let m: ServerMessage
+      try {
+        m = JSON.parse(e.data) as ServerMessage
+      } catch (err) {
+        console.error('[data] backend cars: unparsable message', String(e.data).slice(0, 300), err)
+        return
+      }
       if (m.type === 'snapshot') setCarCounters(m.points.map(toCounter))
       else if (m.type === 'update') setCarCounters([toCounter(m.point)])
       else if (m.type === 'error') console.warn('[data] backend cars:', m.message)
     }
-    ws.onclose = () => {
+    ws.onerror = () => console.error(`[data] backend cars websocket error (${WS_URL})`)
+    ws.onclose = (e) => {
+      console.warn(`[data] backend cars disconnected (code ${e.code}${e.reason ? `: ${e.reason}` : ''}), retrying in ${retryMs} ms`)
       setTimeout(connect, retryMs)
       retryMs = Math.min(retryMs * 2, 15_000)
     }

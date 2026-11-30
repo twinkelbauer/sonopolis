@@ -39,7 +39,13 @@ export function EnterScreen({ onEnter }: { onEnter: () => Promise<void> }) {
           disabled={state !== 'idle'}
           onClick={async () => {
             setState('loading')
-            await onEnter()
+            try {
+              await onEnter()
+            } catch (e) {
+              console.error('[ui] enter failed', e)
+              setState('idle')
+              return
+            }
             leavingSince.current = performance.now()
             setState('leaving')
             setTimeout(() => setState('done'), EXIT_MS)

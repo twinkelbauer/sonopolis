@@ -80,7 +80,13 @@ export function startBackendTraffic() {
       subscribe()
     }
     ws.onmessage = (e) => {
-      const m = JSON.parse(e.data) as ServerMessage
+      let m: ServerMessage
+      try {
+        m = JSON.parse(e.data) as ServerMessage
+      } catch (err) {
+        console.error('[data] backend traffic: unparsable message', String(e.data).slice(0, 300), err)
+        return
+      }
       switch (m.type) {
         case 'snapshot':
           // Most TLD lanes never report (state 9). Showing them buries the live ones under grey dots,
@@ -106,8 +112,9 @@ export function startBackendTraffic() {
           break
       }
     }
-    ws.onclose = () => {
-      console.warn(`[data] backend traffic disconnected, retrying in ${retryMs} ms`)
+    ws.onerror = () => console.error(`[data] backend traffic websocket error (${WS_URL})`)
+    ws.onclose = (e) => {
+      console.warn(`[data] backend traffic disconnected (code ${e.code}${e.reason ? `: ${e.reason}` : ''}), retrying in ${retryMs} ms`)
       setTimeout(connect, retryMs)
       retryMs = Math.min(retryMs * 2, 15_000)
     }
