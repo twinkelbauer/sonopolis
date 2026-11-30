@@ -2,12 +2,12 @@ import { useEffect, useState, type ReactNode } from 'react'
 
 const REPO_URL = 'https://github.com/twinkelbauer/streetlight-symphony'
 
-// Angaben gemäß § 5 DDG. Fill in real contact data before relying on this.
+// Angaben gemäß § 5 DDG.
 const OPERATOR = {
-  name: 'Tassilo Winkelbauer',
-  street: '[Straße Hausnummer]',
-  city: '[PLZ Ort]',
-  email: '[E-Mail-Adresse]',
+  name: 'Felix Burk',
+  street: 'Kaltenkirchener Straße 8',
+  city: '22769 Hamburg',
+  email: 'dev@virose.org',
 }
 
 type Page = 'impressum' | 'datenschutz' | null
