@@ -8,8 +8,8 @@ RUN npm ci --no-audit --no-fund
 COPY . .
 RUN npm run build
 
-# Unprivileged nginx: runs as non-root and listens on 8080.
+# Unprivileged nginx: runs as non-root. Listens on 5173 like the dev container, so the deployment proxy needs no change.
 FROM nginxinc/nginx-unprivileged:1.27-alpine
 COPY deploy/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/dist /usr/share/nginx/html
-EXPOSE 8080
+EXPOSE 5173
