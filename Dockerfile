@@ -6,6 +6,9 @@ WORKDIR /app
 ENV SKIP_ENSURE_DEPS=1
 COPY --chown=node:node package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
+# .git is in the build context (only this stage, not the final image) so vite can stamp commit + deploy tag
+# into the debug panel. If the deployer builds without .git, pass --build-arg GIT_SHA=... --build-arg GIT_TAG=...
+ARG GIT_SHA GIT_TAG GIT_BRANCH
 COPY --chown=node:node . .
 RUN npm run build
 

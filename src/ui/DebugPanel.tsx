@@ -2,6 +2,7 @@ import { Leva, useControls } from 'leva'
 import { useEffect } from 'react'
 import { overrideSignal } from '../core/signalBus'
 import { SIGNAL_NAMES } from '../core/signals'
+import { DebugInfo } from './DebugInfo'
 
 /** Leva panel: toggle "override" on a signal to fake its value with the slider. Hide with ?nodebug */
 export function DebugPanel() {
@@ -19,5 +20,10 @@ export function DebugPanel() {
     }
   }, [values])
 
-  return <Leva collapsed hidden={location.search.includes('nodebug')} />
+  return (
+    <>
+      <DebugInfo />
+      <Leva collapsed hidden={location.search.includes('nodebug')} />
+    </>
+  )
 }
