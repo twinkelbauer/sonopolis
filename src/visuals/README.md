@@ -1,11 +1,16 @@
-# visuals/: the map (MapLibre via react-map-gl)
+# visuals/: the map (MapLibre basemap + deck.gl layers)
 
 **Reads:** `onPhaseChange()` and `getTrafficSignals()` from `core/traffic.ts` · **Writes:** `core/viewport.ts` · **Entry:** `Scene.tsx`
 
-- `map/MapView.tsx`: full-screen dark map (CARTO Dark Matter, attribution stays visible).
+- `map/MapView.tsx`: full-screen dark map (CARTO Dark Matter, attribution stays visible). Right-drag or ctrl-drag tilts it.
+- `map/DeckOverlay.tsx`: deck.gl drawn into MapLibre's WebGL context (interleaved). Rebuilds layers only while something changes.
+- `map/pulses.ts`: shared pulse clock, `pulseOf(id, now)` is 1 right after a phase change and decays to 0.
+- `map/deck.ts`: `FrameContext`, `DeckLayerFactory`, phase colors as RGB, additive blending preset.
 - `map/config.ts`: basemap, initial view, phase colors, debounce.
 - `map/useViewportReporter.ts`: publishes bounds, zoom, visible ids and the screen projector after panning.
-- `layers/Signals.tsx`: traffic lights as glowing points. Color and pulse use MapLibre feature-state, so events never re-upload the GeoJSON.
-- **New layer:** create `layers/<Name>.tsx` returning react-map-gl `<Source>`/`<Layer>` elements, then add one line to `layers/index.tsx`.
+- `layers/Signals.ts`: traffic lights as soft additive glow sprites plus a crisp core dot; both flare up on each phase change.
+- `layers/PulseColumns.ts`: a beam of light rises from a signal on phase change (best seen with the map tilted).
+- **New layer:** create `layers/<Name>.ts` exporting a `DeckLayerFactory` (`(ctx) => deck layer(s) | null`), then add one line to `layers/index.ts`.
+- MapLibre is pinned to 5.x: deck.gl 9.4's MapLibre integration reads internals that MapLibre 6 removed.
 - `dev/fakeTraffic.ts`: fake lights around the Rathaus so the map works before real data. Active with `?source=fake`, or in dev when no `?source` is given. Delete once data delivers.
 - Tuning: the `map` folder in the leva panel (hide the panel with `?nodebug`).

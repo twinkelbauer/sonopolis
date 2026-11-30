@@ -16,9 +16,9 @@ So the stack change is mostly about the map library and a second, event-based co
 | Concern | Choice | Why |
 | --- | --- | --- |
 | Build / framework | Vite + React + TypeScript (keep; upgrade to React 19 / Vite 8 pending team agreement) | Already set up, team knows it |
-| Map | **MapLibre GL JS** via **react-map-gl** (`react-map-gl/maplibre`) | WebGL, fast with thousands of points, free, declarative `<Source>`/`<Layer>` in React, imperative `map` ref when we need it |
+| Map | **MapLibre GL JS 5.x** via **react-map-gl** (`react-map-gl/maplibre`); pinned to 5 because deck.gl does not support MapLibre 6 yet | WebGL, fast with thousands of points, free, declarative `<Source>`/`<Layer>` in React, imperative `map` ref when we need it |
 | Basemap | CARTO Dark Matter (`https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json`) | Free vector dark style, no API key; attribution must stay visible |
-| Signal rendering | GeoJSON source + stacked `circle` layers (blurred halo + core), color and pulse via **feature-state** | Feature-state updates are cheap: no re-upload of GeoJSON on every event |
+| Signal rendering | **deck.gl 9** (`@deck.gl/core`, `layers`, `mapbox`) interleaved into MapLibre: additive glow sprites, core dots, light beams on phase change | GPU effects (glow, 3D beams, arcs or heatmaps later) beyond what MapLibre circles can do; shares MapLibre's camera and WebGL context |
 | Audio | Tone.js (keep) | Already set up; scheduling, synths, panning, limiter built in |
 | Music theory helper | `tonal` (optional) | Scale/note math for "ID to pentatonic degree"; tiny, saves bugs |
 | App state | **zustand** | Small store for UI-level state (mode, viewport, audible count, mute); readable outside React (audio, map callbacks) without re-render storms |
@@ -28,7 +28,6 @@ So the stack change is mostly about the map library and a second, event-based co
 ### Dropped / parked
 
 - **three, @react-three/fiber, drei, postprocessing**: no longer on the main path. Recommendation: remove them once the map is in, to keep the bundle and the mental model small. If someone wants a 3D flourish later, deck.gl or a MapLibre custom layer is the route, not a separate canvas.
-- **deck.gl**: considered for glow effects. Overkill for points that pulse; revisit only if MapLibre circles look too flat.
 - **mqtt.js in the browser**: only needed if we ever talk to TLD directly (fallback, see below). The backend should hand us a simpler realtime channel.
 
 ### Packages

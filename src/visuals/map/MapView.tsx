@@ -1,12 +1,11 @@
 import 'maplibre-gl/dist/maplibre-gl.css'
-import './worker'
 import { useRef } from 'react'
 import MapGL, { type MapRef } from 'react-map-gl/maplibre'
-import { LAYERS } from '../layers'
 import { BASEMAP_STYLE, INITIAL_VIEW } from './config'
+import { DeckOverlay } from './DeckOverlay'
 import { useViewportReporter } from './useViewportReporter'
 
-/** Full-screen dark map of Hamburg. Layers from layers/index.tsx are rendered inside it. */
+/** Full-screen dark map of Hamburg. deck.gl layers from layers/index.ts are drawn on top via DeckOverlay. */
 export function MapView() {
   const mapRef = useRef<MapRef>(null)
   const { onLoad, onMoveEnd } = useViewportReporter(mapRef)
@@ -19,15 +18,12 @@ export function MapView() {
       style={{ position: 'fixed', inset: 0 }}
       minZoom={10}
       maxZoom={19}
-      dragRotate={false}
-      pitchWithRotate={false}
+      maxPitch={60}
       attributionControl={{ compact: true }}
       onLoad={onLoad}
       onMoveEnd={onMoveEnd}
     >
-      {LAYERS.map((Layer, i) => (
-        <Layer key={i} />
-      ))}
+      <DeckOverlay />
     </MapGL>
   )
 }

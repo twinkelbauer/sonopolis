@@ -18,5 +18,3 @@ export const PHASE_COLORS: Record<Phase, string> = {
 /** Debounce for viewport reporting while the user pans. */
 export const VIEWPORT_DEBOUNCE_MS = 250
 
-/** GeoJSON source id for traffic signals (feature-state target). */
-export const SIGNALS_SOURCE = 'signals'
