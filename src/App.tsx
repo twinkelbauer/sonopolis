@@ -11,6 +11,8 @@ import { Scene } from './visuals/Scene'
 export function App() {
   useEffect(() => {
     if (isEnabled('data')) startData()
+    // Build audio right away; it becomes audible on the first click or key (browser autoplay rule).
+    startAudio().catch(() => {})
   }, [])
   return (
     <>

@@ -12,6 +12,7 @@ export async function createFxChain() {
 
   return {
     input: filter as Tone.ToneAudioNode,
+    output: limiter as Tone.ToneAudioNode,
     update() {
       // water level (tide) -> filter opens with high tide
       filter.frequency.rampTo(300 + getSignal('waterLevel') ** 2 * 6000, 0.1)

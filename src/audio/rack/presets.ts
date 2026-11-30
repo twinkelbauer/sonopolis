@@ -37,8 +37,32 @@ export interface Preset {
 
 const roomVerb = { device: 'reverb', values: { decay: 7, mix: 0.35 } }
 
-/** Rack presets, offered in the tab bar. Loading one replaces all tracks and starts the clock. */
+/** Rack presets, offered in the tab bar. Loading one replaces all tracks and starts the clock. The first one loads on startup. */
 export const PRESETS: Preset[] = [
+  {
+    // Default, loaded on page load: muffled under the splash, opens up when entering the map.
+    name: 'Streetlight Symphony',
+    bpm: 84,
+    tracks: [
+      {
+        name: 'Pad',
+        devices: [
+          { device: 'voicing', values: { harmony: 'follow', octave: 3, spread: 'open', attack: 4, release: 5, bright: 1000, volume: -22 } },
+          { device: 'reverb', values: { decay: 10, mix: 0.5 } },
+        ],
+      },
+      { name: 'Overtones', volume: -6, devices: [{ device: 'overtones', values: { pitch: 73.4, partials: 8, shimmer: 0.1, volume: -22 } }] },
+      {
+        name: 'Lights',
+        devices: [
+          { device: 'signal-bells', values: { harmony: 'follow', gate: 'zoom', decay: 1.8, volume: -14 } },
+          { device: 'delay', values: { mode: 'ping-pong', sync: '4n.', feedback: 0.35, mix: 0.25 } },
+          roomVerb,
+        ],
+      },
+      { name: 'Bass', devices: [{ device: 'signal-bass', values: { gate: 'zoom', volume: -16 } }] },
+    ],
+  },
   {
     // docs/planning/audio-harmony.md: pad, bells and bass all follow the map's harmony
     name: 'City harmony',

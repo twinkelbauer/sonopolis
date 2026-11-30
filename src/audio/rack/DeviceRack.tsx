@@ -19,8 +19,13 @@ type View = 'devices' | 'mixer'
 
 let nextUid = 1
 let nextTrackId = 2
+<<<<<<< Updated upstream
 /** A rack from a share link (`#rack=…`), loaded once audio has started. Read once, so StrictMode can't load it twice. */
 let sharedRack = readSharedRack()
+=======
+/** The default preset loads once per page (guards StrictMode's double mount). */
+let defaultLoaded = false
+>>>>>>> Stashed changes
 
 const MIN_HEIGHT = 140
 const HEIGHT_KEY = 'rack-height'
@@ -180,7 +185,7 @@ export function DeviceRack() {
   }
 
   /** Replace every track with the preset's tracks, then start the clock at its tempo. */
-  async function loadPreset(preset: Preset) {
+  async function loadPreset(preset: Preset, { open = true } = {}) {
     startLearn(null)
     tracks.forEach((t) => {
       const key = graph.trackChain(t.id)
@@ -198,7 +203,7 @@ export function DeviceRack() {
     setTracks(fresh)
     setChains(Object.fromEntries(fresh.map((t) => [graph.trackChain(t.id), []])))
     setActiveId(fresh[0].id)
-    setView('devices')
+    if (open) setView('devices')
 
     // uid of each preset device by [track][device], so mappings can find them
     const uids: (number | undefined)[][] = preset.tracks.map(() => [])
@@ -231,13 +236,16 @@ export function DeviceRack() {
     )
 
     setBpm(preset.bpm)
-    try {
-      await Tone.start()
-      startClock()
-    } catch (e) {
-      console.error('[audio] clock start failed', e)
-    }
+    // Before the first user gesture the context is suspended; the transport then starts once it resumes.
+    Tone.start().catch((e) => console.error('[audio] Tone.start() failed', e))
+    startClock()
   }
+
+  useEffect(() => {
+    if (defaultLoaded) return
+    defaultLoaded = true
+    loadPreset(PRESETS[0], { open: false })
+  }, [])
 
   function setChain(chain: string, devices: RackDevice[]) {
     setChains((cs) => ({ ...cs, [chain]: devices }))

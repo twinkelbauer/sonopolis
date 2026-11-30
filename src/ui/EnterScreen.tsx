@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
+import { playSplashBling } from '../audio/splashBling'
 import { emitEnter } from '../core/app'
 import { ShaderCanvas } from './fx/ShaderCanvas'
 import { CLICK_SLOTS, splashRingSpeed, splashRingsFrag } from './fx/splashRings'
@@ -35,6 +36,7 @@ export function EnterScreen({ onEnter }: { onEnter: () => Promise<void> }) {
         const y = (rect.height / 2 - (e.clientY - rect.top)) / rect.height
         uniforms.uClicks.value[nextClick.current].set(x, y, shaderTime.current)
         nextClick.current = (nextClick.current + 1) % CLICK_SLOTS
+        playSplashBling((2 * (e.clientX - rect.left)) / rect.width - 1, 1 - (e.clientY - rect.top) / rect.height)
       }}
     >
       <ShaderCanvas

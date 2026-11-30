@@ -1,8 +1,12 @@
 # audio/ — signals → sound (Tone.js)
 
-**Reads:** `getSignal()` · **Entry:** `engine.ts` → `startAudio()` (called on the enter click)
+**Reads:** `getSignal()` · **Entry:** `engine.ts` → `startAudio()` (called on page load from `App.tsx`, again on the enter click)
 
-Signal flow: `voices/* + rack devices → fx/chain.ts (filter → FeedbackDelay → Reverb 14s → Limiter) → speakers`
+Signal flow: `voices/* + rack devices → fx/chain.ts (filter → FeedbackDelay → Reverb 14s → Limiter) → splash lowpass → speakers`
+
+## Startup and splash
+
+The graph builds on page load and the rack loads the first preset ("Streetlight Symphony"). Browsers keep audio suspended until a user gesture, so it becomes audible on the first click or key anywhere (one-time listener in `engine.ts`). Until the user enters, the master runs through a 380 Hz lowpass; `onEnter` sweeps it open over 2.5 s. Clicking the splash plays `splashBling.ts`: an FM bell from the current pentatonic (height picks the note, x the pan) through its own delay and reverb, bypassing the lowpass so it stays crisp.
 
 ## Device rack (Ableton-style, docked at the bottom)
 
@@ -29,7 +33,7 @@ Signal flow: `voices/* + rack devices → fx/chain.ts (filter → FeedbackDelay 
 
 ## Presets
 
-`rack/presets.ts` lists ready-made racks (tracks, devices with param overrides, mixer volume, BPM). The "Preset…" select in the tab bar replaces all tracks and starts the clock. Unknown device ids or param keys log a warning on load. **New preset:** add one entry to `PRESETS`.
+`rack/presets.ts` lists ready-made racks (tracks, devices with param overrides, mixer volume, BPM). The "Preset…" select in the tab bar replaces all tracks and starts the clock. The first entry loads on startup. Unknown device ids or param keys log a warning on load. **New preset:** add one entry to `PRESETS`.
 
 **Share links:** the "Share" button in the tab bar copies a URL with the whole rack in its hash (`#rack=…`, a `Preset` as base64url JSON). It stores tracks, devices with non-default params, power switches, mixer settings, modulator mappings and BPM. It also puts the link in the address bar, so a reload restores the rack. Opening a link loads the rack right after the enter click, the same way a preset loads. Code in `rack/share.ts`. Optional preset fields (`on`, `pan`, `muted`, `solo`, `mappings`) work in hand-written presets too.
 
