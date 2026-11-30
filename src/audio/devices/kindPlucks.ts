@@ -163,7 +163,7 @@ export const kindPlucks: DeviceDef = {
       if (!audible(e.id)) return
       if (v.quantize === 'off' || !clock.getState().running) {
         queue.push(e)
-        flush(Tone.now() + 0.03)
+        flush(Tone.immediate() + 0.005)
         return
       }
       if (queue.length < MAX_PER_SLOT * 2) queue.push(e)

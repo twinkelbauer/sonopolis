@@ -86,15 +86,17 @@ export const signalBells: DeviceDef = {
       recent = recent.filter((t) => now - t < WINDOW_MS)
       if (recent.length >= MAX_NOTES) return
       recent.push(now)
+      // Tone.now() adds the 100 ms scheduling lookahead; play on the audio clock itself so the note lands with the flash.
+      const t = Tone.immediate() + 0.005
 
       if (follow) {
         const s = getSignalById(e.id)
         const pos = s && screenPosition(s.lon, s.lat)
-        if (pos) panner.pan.rampTo(Math.max(-1, Math.min(1, pos.x)), 0.01)
+        if (pos) panner.pan.setValueAtTime(Math.max(-1, Math.min(1, pos.x)), t)
         const midi = noteFor(e.id, e.phase)
         const freq = Tone.Frequency(midi, 'midi').toFrequency()
-        if (e.phase === 'green') synth.triggerAttackRelease(freq, 0.05, undefined, isChordTone(midi) ? 0.8 : 0.48)
-        else pluck.triggerAttackRelease(freq, 0.1, undefined, 0.3)
+        if (e.phase === 'green') synth.triggerAttackRelease(freq, 0.05, t, isChordTone(midi) ? 0.8 : 0.48)
+        else pluck.triggerAttackRelease(freq, 0.1, t, 0.3)
         return
       }
 
@@ -107,9 +109,9 @@ export const signalBells: DeviceDef = {
       const s = getSignalById(e.id)
       const pos = s && screenPosition(s.lon, s.lat)
       // one shared panner: good enough for sparse events, last note wins
-      if (pos) panner.pan.rampTo(Math.max(-1, Math.min(1, pos.x)), 0.01)
+      if (pos) panner.pan.setValueAtTime(Math.max(-1, Math.min(1, pos.x)), t)
 
-      synth.triggerAttackRelease(Tone.Frequency(midi, 'midi').toFrequency(), 0.05, undefined, e.phase === 'green' ? 0.8 : 0.35)
+      synth.triggerAttackRelease(Tone.Frequency(midi, 'midi').toFrequency(), 0.05, t, e.phase === 'green' ? 0.8 : 0.35)
     })
 
     return {

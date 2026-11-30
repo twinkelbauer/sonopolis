@@ -76,7 +76,7 @@ export const signalBass: DeviceDef = {
       if (now - lastFree < FREE_GAP_MS) return
       lastFree = now
       pending.push(e.id)
-      play(undefined)
+      play(Tone.immediate() + 0.005)
     })
 
     const unsubStep = onStep((step, time) => {
