@@ -104,6 +104,10 @@ Devices get one select param **Harmony: follow | manual**, defaulting to `follow
 
 ## Build order (one commit each)
 
+Status 2026-11-30 evening: steps 1 to 3 built (Torben). Two deviations:
+- **Band edges are fixed constants, not computed from the registry.** The frontend registry only holds lights near the viewport (bbox subscription), so runtime quantiles would always center on the current view. The edges in `harmony.ts` are quantiles of all 8,669 lights that reported a state, fetched once from the backend.
+- **A Gate select on bells and bass.** "zoom" (default) plays every visible light from zoom 14; the `MAX_AUDIBLE` cap of 40 kept most live views silent.
+
 1. `feat(audio): add shared harmony store driven by map position`: store, quantile bands from the signal registry, hysteresis, bar-quantized vamp on `onStep`, a `console.info` on every change.
 2. `feat(audio): play traffic light phases in harmony registers`: `signalBells` uses `noteFor()` for green and amber; new `signalBass` device for red (mono, quantized).
 3. `feat(audio): let pad and sequencer follow the harmony`: `voicing.ts` plays `chordTones()`, `stepSequencer.ts` walks `pentatonic()`.
