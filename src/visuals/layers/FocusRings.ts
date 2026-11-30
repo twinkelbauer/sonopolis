@@ -4,8 +4,12 @@ import { ADDITIVE, type DeckLayerFactory } from '../map/deck'
 
 type Focus = ListeningState['focus'][number]
 
+/** Debug only: the rings show which intersections the audio picked. Enable with ?debug=true */
+const SHOW = new URLSearchParams(location.search).get('debug') === 'true'
+
 /** A thin ring around each intersection you can hear (core/listening.ts); brighter = louder. */
 export const FocusRings: DeckLayerFactory = () => {
+  if (!SHOW) return null
   const { active, focus, version } = listening.getState()
   if (!active || !focus.length) return null
 
