@@ -18,6 +18,14 @@ How to add GPU effects to the UI (splash screen, overlays, transitions). The map
 
 Do not put a three.js canvas on top of the map for map-anchored things: it would need its own camera sync. Use deck.gl there.
 
+For effects deck.gl can't express (e.g. light flowing along the basemap's own road geometry), use three.js as a **MapLibre custom layer** that shares the map's WebGL context and camera: see `src/visuals/three/TrafficFlowLayer.ts` (traffic streaks) and `SignalGlowLayer.ts` (close-up signal glow). Gotchas:
+
+- Project with `options.defaultProjectionData.mainMatrix` (mercator 0..1 to clip). `options.modelViewProjectionMatrix` expects world pixels in MapLibre 5; with mercator input everything lands off screen.
+- Store positions relative to a local origin and fold the origin into the matrix on the CPU, or vertices jitter at high zoom.
+- Call `renderer.resetState()` before and after rendering so three and deck.gl don't corrupt each other's GL state.
+- Insert below the labels: `map.addLayer(layer, firstSymbolLayerId)`.
+- Road geometry is available via `map.querySourceFeatures('protomaps', { sourceLayer: 'roads' })` (`kind`: `highway`, `major_road`, `minor_road`).
+
 ## `ShaderCanvas` (`src/ui/fx/ShaderCanvas.tsx`)
 
 A React component that renders one fullscreen quad with your fragment shader.
