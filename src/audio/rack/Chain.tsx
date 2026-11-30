@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { DEVICES } from '../devices'
 import type { DeviceDef, ParamValue } from '../devices/types'
 import { liveValue, mapKnob, setRange, startLearn, useModulation, type Mapping } from '../modulation/mappings'
@@ -137,7 +137,34 @@ function DeviceCard(props: { d: RackDevice; chain: string; index: number; count:
   )
 }
 
+/**
+ * Packs knobs into as many rows as fit the device's height, then flows into extra columns,
+ * so a taller rack shows the controls in a compact block instead of one long row.
+ */
+function useFillRows() {
+  const ref = useRef<HTMLDivElement>(null)
+  const [rows, setRows] = useState(1)
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const measure = () => {
+      const style = getComputedStyle(el)
+      const gap = parseFloat(style.rowGap) || 0
+      const avail = el.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom)
+      const kids = Array.from(el.children) as HTMLElement[]
+      const item = Math.max(0, ...kids.map((k) => k.offsetHeight))
+      if (!item) return
+      setRows(Math.max(1, Math.min(kids.length, Math.floor((avail + gap) / (item + gap)))))
+    }
+    const ro = new ResizeObserver(measure)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+  return [ref, rows] as const
+}
+
 function Params({ d, ops }: { d: RackDevice; ops: RackOps }) {
+  const [bodyRef, rows] = useFillRows()
   const learning = useModulation((s) => s.learning)
   const mappings = useModulation((s) => s.mappings)
 
@@ -149,7 +176,7 @@ function Params({ d, ops }: { d: RackDevice; ops: RackOps }) {
   }
 
   return (
-    <div className="device-body">
+    <div ref={bodyRef} className="device-body" style={{ gridTemplateRows: `repeat(${rows}, auto)` }}>
       {d.def.params.map((p) =>
         p.type === 'steps' ? null : p.type === 'knob' ? (
           <Knob
