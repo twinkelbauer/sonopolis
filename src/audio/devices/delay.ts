@@ -1,9 +1,12 @@
 import * as Tone from 'tone'
+import { clock } from '../clock'
 import { hz, ms, pct } from './format'
 import type { DeviceDef, ParamValue } from './types'
 
 const MODES = ['mono', 'ping-pong'] as const
 const TIMES = ['16n', '8n', '8n.', '8t', '4n', '4n.', '2n', 'free'] as const
+/** Quarter-note beats per synced time; seconds come from the clock's BPM, not the (possibly mid-ramp) transport. */
+const BEATS: Record<string, number> = { '16n': 0.25, '8n': 0.5, '8n.': 0.75, '8t': 1 / 3, '4n': 1, '4n.': 1.5, '2n': 2 }
 
 /**
  * Echo with tempo-synced or free time. Two fully wet delay lines (mono, ping-pong); the mode
@@ -49,7 +52,7 @@ export const delay: DeviceDef = {
 
     function apply() {
       const n = (k: string) => v[k] as number
-      const t = v.sync === 'free' ? n('time') / 1000 : Tone.Time(v.sync as string).toSeconds()
+      const t = v.sync === 'free' ? n('time') / 1000 : (BEATS[v.sync as string] ?? 1) * (60 / clock.getState().bpm)
       mono.delayTime.rampTo(t, ramp)
       pp.delayTime.rampTo(t, ramp)
       mono.feedback.rampTo(n('feedback'), ramp)
@@ -69,6 +72,10 @@ export const delay: DeviceDef = {
     }
 
     apply()
+    // synced echoes follow tempo changes (preset loads, the BPM control)
+    const offBpm = clock.subscribe((st, prev) => {
+      if (st.bpm !== prev.bpm) apply()
+    })
 
     return {
       input,
@@ -78,6 +85,7 @@ export const delay: DeviceDef = {
         apply()
       },
       dispose() {
+        offBpm()
         clearTimeout(idleTimer)
         ;[input, out, dry, damp, mono, pp, monoGain, ppGain].forEach((node) => node.dispose())
       },

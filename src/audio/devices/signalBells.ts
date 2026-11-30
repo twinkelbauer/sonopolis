@@ -2,6 +2,7 @@ import * as Tone from 'tone'
 import { getSignalById, onPhaseChange } from '../../core/traffic'
 import { setFocusSize } from '../../core/listening'
 import { screenPosition } from '../../core/viewport'
+import { gridTime, GRIDS } from '../clock'
 import { createGateDeduper, GATES, gateGain, SCREEN_FOCUS, voiceFor } from '../gate'
 import { isChordTone, noteFor } from '../harmony'
 import { createVoicePool } from '../voicePool'
@@ -45,6 +46,7 @@ export const signalBells: DeviceDef = {
   params: [
     { type: 'select', key: 'harmony', label: 'Harmony', options: ['follow', 'manual'], default: 'follow' },
     { type: 'select', key: 'gate', label: 'Gate', options: GATES, default: 'focus' },
+    { type: 'select', key: 'quantize', label: 'Grid', options: GRIDS, default: 'off' },
     { type: 'knob', key: 'focus', label: 'Focus', min: 1, max: 12, default: 4, format: int },
     { type: 'select', key: 'scale', label: 'Scale', options: Object.keys(SCALES), default: 'pentatonic' },
     { type: 'knob', key: 'octave', label: 'Octave', min: 2, max: 6, default: 4, format: int },
@@ -110,8 +112,9 @@ export const signalBells: DeviceDef = {
       recent = recent.filter((t) => now - t < WINDOW_MS)
       if (recent.length >= MAX_NOTES) return
       recent.push(now)
-      // Tone.now() adds the 100 ms scheduling lookahead; play on the audio clock itself so the note lands with the flash.
-      const t = Tone.immediate() + 0.005
+      // Grid off: play on the audio clock itself (Tone.now() adds 100 ms lookahead) so the note lands with the flash.
+      // Grid on: wait for the next 16th/8th so the bells sit in the beat.
+      const t = gridTime(v.quantize as string)
 
       const s = getSignalById(e.id)
       const pos = s && screenPosition(s.lon, s.lat)

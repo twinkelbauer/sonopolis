@@ -205,6 +205,8 @@ export function DeviceRack() {
 
     // uid of each preset device by [track][device], so mappings can find them
     const uids: (number | undefined)[][] = preset.tracks.map(() => [])
+    // tempo first, so tempo-synced devices start at the preset's BPM
+    setBpm(preset.bpm)
     for (const [i, pt] of preset.tracks.entries()) {
       for (const [j, pd] of pt.devices.entries()) {
         const def = DEVICES.find((d) => d.id === pd.device)
@@ -233,7 +235,6 @@ export function DeviceRack() {
       }),
     )
 
-    setBpm(preset.bpm)
     // Before the first user gesture the context is suspended; the transport then starts once it resumes.
     Tone.start().catch((e) => console.error('[audio] Tone.start() failed', e))
     startClock()

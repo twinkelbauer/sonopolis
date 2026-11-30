@@ -65,7 +65,7 @@ export const PRESETS: Preset[] = [
             device: 'drum-kit-909',
             values: { bd: '................', cp: '................', hh: 'xxxxxxxxxxxxxxxx', rim: '...x..x....x..x.', tune: 1.08, volume: -16 },
           },
-          { device: 'auto-pan', values: { rate: 0.25, depth: 0.5 } },
+          { device: 'auto-pan', values: { rate: 0.258, depth: 0.5 } },
         ],
       },
       {
@@ -78,11 +78,11 @@ export const PRESETS: Preset[] = [
         ],
       },
       {
-        // chord pad that "stabs": every green/red switch on screen kicks the filter open
+        // chord pad that "stabs": every green/red switch on screen kicks the filter open on the next 8th
         name: 'Chords',
         volume: -3,
         devices: [
-          { device: 'signal', values: { source: 'lights: hit', decay: 0.35 } },
+          { device: 'signal', values: { source: 'lights: hit', decay: 0.35, quantize: '8n' } },
           { device: 'voicing', values: { harmony: 'follow', octave: 4, spread: 'close', wave: 'sawtooth', attack: 0.8, release: 2, bright: 4000, volume: -22 } },
           { device: 'filter', values: { filterType: 'lowpass', cutoff: 300, reso: 5 } },
           { device: 'chorus', values: { rate: 0.6, depth: 0.5, mix: 0.4 } },
@@ -90,10 +90,10 @@ export const PRESETS: Preset[] = [
         ],
       },
       {
-        // one bell per light switch near the center, plus a dub delay
+        // one bell per light switch near the center, on the next 16th, plus a dub delay
         name: 'Lights',
         devices: [
-          { device: 'signal-bells', values: { harmony: 'follow', gate: 'screen', decay: 0.8, index: 6, shine: 0.3, volume: -14 } },
+          { device: 'signal-bells', values: { harmony: 'follow', gate: 'screen', quantize: '16n', decay: 0.8, index: 6, shine: 0.3, volume: -14 } },
           { device: 'delay', values: { mode: 'ping-pong', sync: '8n.', feedback: 0.35, mix: 0.25 } },
           { device: 'reverb', values: { decay: 3, mix: 0.3 } },
         ],
@@ -102,9 +102,9 @@ export const PRESETS: Preset[] = [
         // amber switches swell a phased noise wash (silent in between)
         name: 'Amber Sweep',
         devices: [
-          { device: 'signal', values: { source: 'lights: amber hit', decay: 1.5 } },
+          { device: 'signal', values: { source: 'lights: amber hit', decay: 1.9, quantize: '8n' } },
           { device: 'noise', values: { color: 'white', filterType: 'bandpass', cutoff: 3000, reso: 2, rate: 0.2, depth: 0.6, volume: -48 } },
-          { device: 'phaser', values: { rate: 0.4, octaves: 4, mix: 0.6 } },
+          { device: 'phaser', values: { rate: 0.258, octaves: 4, mix: 0.6 } },
           { device: 'reverb', values: { decay: 4, mix: 0.4 } },
         ],
       },

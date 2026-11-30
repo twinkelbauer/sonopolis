@@ -1,4 +1,5 @@
 import * as Tone from 'tone'
+import { gridTime, GRIDS } from '../clock'
 import { SOURCE_NAMES, SOURCES } from '../modulation/sources'
 import { fixed, pct, sec } from './format'
 import type { DeviceDef, ParamValue } from './types'
@@ -24,6 +25,7 @@ export const signal: DeviceDef = {
     { type: 'knob', key: 'curve', label: 'Curve', min: 0.25, max: 4, default: 1, log: true, format: fixed(2) },
     { type: 'knob', key: 'smooth', label: 'Smooth', min: 0, max: 10, default: 0.3, format: sec },
     { type: 'knob', key: 'decay', label: 'Decay', min: 0.05, max: 4, default: 0.5, log: true, format: sec },
+    { type: 'select', key: 'quantize', label: 'Grid', options: GRIDS, default: 'off' },
   ],
   displays: [{ type: 'signal' }],
 
@@ -41,8 +43,12 @@ export const signal: DeviceDef = {
       let x: number
       if (src.kind === 'trigger') {
         const hits = src.read()
-        if (lastHits >= 0 && hits !== lastHits) env = 1
-        else env *= Math.exp(-dt / n('decay'))
+        env *= Math.exp(-dt / n('decay'))
+        if (lastHits >= 0 && hits !== lastHits) {
+          // Grid on: restart the envelope when the next 16th/8th is heard, so mapped knobs move on the beat
+          if (v.quantize === 'off') env = 1
+          else Tone.getDraw().schedule(() => (env = 1), gridTime(v.quantize as string))
+        }
         lastHits = hits
         x = env
       } else {

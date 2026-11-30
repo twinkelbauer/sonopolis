@@ -65,3 +65,16 @@ export function setBpm(bpm: number) {
   Tone.getTransport().bpm.rampTo(bpm, 0.1)
   clock.setState({ bpm })
 }
+
+/** Grid choices for event-driven devices (a light switch lands on the next 16th or 8th). */
+export const GRIDS = ['off', '16n', '8n'] as const
+
+/**
+ * Audio time for an event that should land on the beat grid: the next `grid` subdivision while the clock runs,
+ * otherwise (grid 'off' or clock stopped) right now on the audio clock.
+ */
+export function gridTime(grid: string): number {
+  const transport = Tone.getTransport()
+  if (grid === 'off' || !clock.getState().running || transport.state !== 'started') return Tone.immediate() + 0.005
+  return transport.nextSubdivision(grid as Tone.Unit.Time)
+}
