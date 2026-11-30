@@ -4,6 +4,7 @@ import MapGL, { type MapRef } from 'react-map-gl/maplibre'
 import { onEnter } from '../../core/app'
 import { BASEMAP_STYLE, ENTER_ZOOM_MS, ENTER_ZOOM_OFFSET, INITIAL_VIEW } from './config'
 import { ThreeSignalGlow } from '../three/ThreeSignalGlow'
+import { ThreeTrafficFlow } from '../three/ThreeTrafficFlow'
 import { DeckOverlay } from './DeckOverlay'
 import { useViewportReporter } from './useViewportReporter'
 
@@ -52,6 +53,7 @@ export function MapView() {
       onLoad={onLoad}
       onMoveEnd={onMoveEnd}
     >
+      <ThreeTrafficFlow />
       <DeckOverlay />
       <ThreeSignalGlow />
     </MapGL>
