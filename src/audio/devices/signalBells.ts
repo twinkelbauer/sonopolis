@@ -1,6 +1,7 @@
 import * as Tone from 'tone'
 import { getSignalById, onPhaseChange } from '../../core/traffic'
-import { screenPosition, viewport } from '../../core/viewport'
+import { MIN_SOUND_ZOOM, screenPosition, viewport } from '../../core/viewport'
+import { isChordTone, noteFor } from '../harmony'
 import { db, fixed, int, sec } from './format'
 import type { DeviceDef, ParamValue } from './types'
 
@@ -33,6 +34,8 @@ export const signalBells: DeviceDef = {
   description: 'Bell per traffic light, rings on phase changes',
   kind: 'source',
   params: [
+    { type: 'select', key: 'harmony', label: 'Harmony', options: ['follow', 'manual'], default: 'follow' },
+    { type: 'select', key: 'gate', label: 'Gate', options: ['zoom', 'cap 40'], default: 'zoom' },
     { type: 'select', key: 'scale', label: 'Scale', options: Object.keys(SCALES), default: 'pentatonic' },
     { type: 'knob', key: 'octave', label: 'Octave', min: 2, max: 6, default: 4, format: int },
     { type: 'knob', key: 'decay', label: 'Decay', min: 0.05, max: 6, default: 1.2, log: true, format: sec },
@@ -47,6 +50,12 @@ export const signalBells: DeviceDef = {
     const panner = new Tone.Panner()
     const out = new Tone.Volume()
     synth.chain(panner, out)
+    // Amber / red-amber in follow mode: short soft pluck on a chord tone.
+    const pluck = new Tone.PolySynth(Tone.Synth, {
+      oscillator: { type: 'triangle' },
+      envelope: { attack: 0.003, decay: 0.25, sustain: 0, release: 0.2 },
+    }).connect(panner)
+    pluck.maxPolyphony = 16
 
     const v: Record<string, ParamValue> = { ...initial }
     let recent: number[] = []
@@ -65,14 +74,29 @@ export const signalBells: DeviceDef = {
     apply()
 
     const unsubscribe = onPhaseChange((e) => {
-      if (e.phase !== 'green' && e.phase !== 'red') return
+      const follow = v.harmony === 'follow'
+      // Follow: red belongs to the Signal Bass device; green rings, amber plucks.
+      const wanted = follow ? e.phase === 'green' || e.phase === 'amber' || e.phase === 'redAmber' : e.phase === 'green' || e.phase === 'red'
+      if (!wanted) return
       const vp = viewport.getState()
-      if (!vp.audible || !vp.visibleIds.includes(e.id)) return
+      const open = v.gate === 'zoom' ? vp.zoom >= MIN_SOUND_ZOOM : vp.audible
+      if (!open || !vp.visibleIds.includes(e.id)) return
 
       const now = performance.now()
       recent = recent.filter((t) => now - t < WINDOW_MS)
       if (recent.length >= MAX_NOTES) return
       recent.push(now)
+
+      if (follow) {
+        const s = getSignalById(e.id)
+        const pos = s && screenPosition(s.lon, s.lat)
+        if (pos) panner.pan.rampTo(Math.max(-1, Math.min(1, pos.x)), 0.01)
+        const midi = noteFor(e.id, e.phase)
+        const freq = Tone.Frequency(midi, 'midi').toFrequency()
+        if (e.phase === 'green') synth.triggerAttackRelease(freq, 0.05, undefined, isChordTone(midi) ? 0.8 : 0.48)
+        else pluck.triggerAttackRelease(freq, 0.1, undefined, 0.3)
+        return
+      }
 
       const scale = SCALES[v.scale as string]
       const h = hash(e.id)
@@ -96,7 +120,7 @@ export const signalBells: DeviceDef = {
       },
       dispose() {
         unsubscribe()
-        ;[synth, panner, out].forEach((node) => node.dispose())
+        ;[synth, pluck, panner, out].forEach((node) => node.dispose())
       },
     }
   },

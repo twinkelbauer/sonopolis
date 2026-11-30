@@ -15,6 +15,7 @@ import { overtones } from './overtones'
 import { reverb } from './reverb'
 import { shruti } from './shruti'
 import { signal } from './signal'
+import { signalBass } from './signalBass'
 import { signalBells } from './signalBells'
 import { stepSequencer } from './stepSequencer'
 import { tapeLoops } from './tapeLoops'
@@ -33,6 +34,7 @@ export const DEVICES: DeviceDef[] = [
   noise,
   granular,
   signalBells,
+  signalBass,
   shruti,
   overtones,
   choir,
