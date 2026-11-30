@@ -17,6 +17,7 @@ This overrides the default "commit/push only when asked" behavior: the team has 
 
 - Work directly on `main`. No feature branches, no pull requests.
 - Commit small, self-contained changes often and push immediately after each commit.
+- Use [Conventional Commits](https://www.conventionalcommits.org/): `<type>(<optional scope>): <description>`, e.g. `feat(audio): add playback controls`. Types: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`. Imperative mood, lowercase, no trailing period.
 - Before pushing, always sync: `git pull --rebase origin main`, then `git push origin main`.
 - If the push is rejected because someone else pushed first, pull with rebase again and retry.
 - Resolve conflicts automatically without asking:
