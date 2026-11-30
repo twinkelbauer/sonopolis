@@ -8,6 +8,10 @@ docker compose up --build server   # same, in a container (also started by plain
 curl 'localhost:8080/points?label=traffic%20lights&bbox=9.98,53.54,10.01,53.56&limit=1000'
 ```
 
+## Startup cache
+
+With `CACHE_DIR` set, traffic-light geometry is saved to `$CACHE_DIR/traffic-lights.json` after every complete upstream load and restored at startup, so lights are served right away instead of after the ~20k-light fetch ([`lightcache.go`](lightcache.go)). The image sets `CACHE_DIR=/data`, and `compose.yaml` mounts the `server-cache` volume there. Unset (plain `go run .`) = no cache.
+
 ## Adding a source
 
 Add an entry to `sources` in [`sources.go`](sources.go); every entry starts automatically with the server. `Load` runs at startup and every `Every`; `Stream` (optional) starts a live feed (e.g. MQTT). Write points with `store.Upsert` / `store.SetValue`, using your own `label` and id prefix. For SensorThings APIs reuse `fetchAll` and `Location.centroid()` from `sensorthings.go`.

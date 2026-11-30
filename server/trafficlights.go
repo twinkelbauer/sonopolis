@@ -60,6 +60,11 @@ var lastSeen sync.Map // id -> Point (only Value and UpdatedAt are used)
 
 // loadTrafficLights registers one point per primary_signal datastream, positioned at its lane's centroid.
 func loadTrafficLights(ctx context.Context, s *Store) error {
+	restoreOnce.Do(func() {
+		if n := restoreLights(s); n > 0 {
+			log.Printf("[lights] restored %d traffic lights from cache", n)
+		}
+	})
 	q := url.Values{
 		"$top":    {"1000"},
 		"$select": {"@iot.id,properties"},
@@ -115,6 +120,9 @@ func loadTrafficLights(ctx context.Context, s *Store) error {
 		return nil
 	})
 	log.Printf("[lights] registered %d new traffic lights (%d things skipped: no usable location)", n, noGeom)
+	if err == nil {
+		saveLights(s) // only after a complete load, so a partial fetch never replaces a good cache
+	}
 	return err
 }
 

@@ -35,7 +35,14 @@ services:
       - "8080:8080"
     restart: unless-stopped
     read_only: true
+    # Traffic-light geometry cache (server/lightcache.go) so restarts don't wait on the ~20k-light upstream load.
+    # Dokploy (Compose type) keeps named volumes across deploys.
+    volumes:
+      - server-cache:/data
     cap_drop:
       - ALL
     security_opt:
       - no-new-privileges:true
+
+volumes:
+  server-cache:
