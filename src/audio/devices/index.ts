@@ -18,6 +18,7 @@ import { reverb } from './reverb'
 import { shruti } from './shruti'
 import { signal } from './signal'
 import { signalBass } from './signalBass'
+import { signalBassFaust } from './signalBassFaust'
 import { signalBells } from './signalBells'
 import { signalBellsFaust } from './signalBellsFaust'
 import { stepSequencer } from './stepSequencer'
@@ -39,6 +40,7 @@ export const DEVICES: DeviceDef[] = [
   signalBells,
   signalBellsFaust,
   signalBass,
+  signalBassFaust,
   shruti,
   overtones,
   choir,
