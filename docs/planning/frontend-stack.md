@@ -27,15 +27,19 @@ So the stack change is mostly about the map library and a second, event-based co
 
 ### Dropped / parked
 
-- **three, @react-three/fiber, drei, postprocessing**: no longer on the main path. Recommendation: remove them once the map is in, to keep the bundle and the mental model small. If someone wants a 3D flourish later, deck.gl or a MapLibre custom layer is the route, not a separate canvas.
+- **three, @react-three/fiber, drei, postprocessing**: removed. 3D effects (beams, extrusions) go through deck.gl layers on the map, not a separate canvas.
+- **MapLibre 6**: deck.gl 9.4's MapLibre integration reads `map.transform`, which MapLibre 6 removed (crashes every frame). Stay on 5.x until deck.gl supports 6.
 - **mqtt.js in the browser**: only needed if we ever talk to TLD directly (fallback, see below). The backend should hand us a simpler realtime channel.
 
 ### Packages
 
+Installed for the map (done):
+
 ```
-npm i maplibre-gl react-map-gl zustand tonal
-npm rm three @react-three/fiber @react-three/drei @react-three/postprocessing @types/three   # once the map works
+npm i maplibre-gl@^5 react-map-gl zustand @deck.gl/core @deck.gl/layers @deck.gl/mapbox
 ```
+
+`tonal` is up to the audio owner.
 
 ## Architecture
 
@@ -49,8 +53,8 @@ npm rm three @react-three/fiber @react-three/drei @react-three/postprocessing @t
                  │            │
      ┌───────────┘            └────────────┐
      ▼                                      ▼
-src/visuals (MapLibre)                src/audio (Tone.js)
- - colors + pulses                     - note per event
+src/visuals (MapLibre + deck.gl)      src/audio (Tone.js)
+ - glow, pulses, beams                 - note per event
  - reports viewport ──► store ──►      - pan/volume from screen position
                                        - voice cap
                          ▲
@@ -102,12 +106,14 @@ Phase encoding (raw TLD values to `Phase`) is translated once, in the data layer
 - Data layer diffs `visibleIds` against current subscriptions and calls `subscribe` / unsubscribe.
 - Rules from the concept: `MIN_SOUND_ZOOM` (start ~14) below which nothing plays, `MAX_AUDIBLE` (start 40) above which the HUD shows "zoom in" and audio stays silent. Both live in leva while tuning.
 
-### Map rendering details
+### Map rendering details (implemented)
 
-- One GeoJSON source with `promoteId: 'id'` so feature-state works by our signal id.
-- Layers: `signals-halo` (large radius, `circle-blur` ~1, low opacity) and `signals-core` (small, crisp). Color from `['feature-state', 'phase']` via a `match` expression.
-- Pulse: on event, set `feature-state.pulse = 1`; a single `requestAnimationFrame` loop decays active pulses toward 0 and drives halo radius/opacity. Only pulsing features are touched, so cost stays tiny.
-- Outside-coverage hint: at low zoom, render all signals as a faint heat/dot layer so users see where to go.
+- MapLibre draws the basemap and owns the camera. deck.gl renders into the same WebGL context via `MapboxOverlay({ interleaved: true })` (`src/visuals/map/DeckOverlay.tsx`).
+- Layers are factories `(ctx: FrameContext) => deck layer(s) | null`, registered in `src/visuals/layers/index.ts`. The context carries signals, zoom, a pulse lookup and update triggers.
+- Pulse clock (`map/pulses.ts`): each `PhaseChange` starts a pulse at 1 that decays exponentially (decay time in leva). The overlay rebuilds layers only while pulses fade, phases change, signals load or the camera moves.
+- `Signals`: additive glow sprite (canvas radial gradient in an `IconLayer`, tinted by phase) plus a crisp `ScatterplotLayer` core dot. Both grow on a pulse; sizes scale with zoom.
+- `PulseColumns`: a thin `ColumnLayer` beam rises on phase change and sinks back; best with the map tilted (right-drag, max pitch 60).
+- Still open: outside-coverage hint at low zoom (faint heat/dot layer so users see where to go), hover tooltips (deck picking).
 
 ### Audio mapping (owned by audio, first proposal from the concept)
 
@@ -153,7 +159,7 @@ Same four areas as [team-split.md](team-split.md), with new content:
 
 - **Data**: `TrafficSource` implementations, subscription diffing, replay.
 - **Audio**: voice pool, sound mapping, tuning by ear.
-- **Visuals**: MapLibre map, signal layers, pulses, viewport reporting (replaces the R3F scene).
+- **Visuals**: MapLibre basemap, deck.gl signal layers (glow, pulses, beams), viewport reporting (replaced the R3F scene).
 - **UI**: start screen (audio unlock), HUD (audible count, zoom hint, live/replay badge), preset locations, `?debug` leva panel, attribution.
 
 ## Build order
@@ -167,4 +173,6 @@ Same four areas as [team-split.md](team-split.md), with new content:
 3. Viewport logic: visible ids, subscriptions follow the map, cap + zoom hint.
 4. Swap mock for live backend; compare by ear (live must sound different from mock).
 5. Tuning pass with leva; pick 2 to 3 demo locations as presets; record a replay of each.
-6. Remove R3F dependencies, final polish, rehearse.
+6. Final polish, rehearse.
+
+Visuals status: steps 1 (contract) and the visuals parts of 2 and 3 are done, running on a dev-only fake feed (`src/visuals/dev/fakeTraffic.ts`) until data delivers. R3F is removed.

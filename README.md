@@ -1,6 +1,6 @@
 # Sonopolis
 
-Hamburg open data → granular/ambient synths + 3D visuals.
+Hamburg open data → granular/ambient synths + a live map of Hamburg's traffic lights.
 
 ```bash
 npm install
@@ -14,7 +14,7 @@ npm run typecheck  # run before pushing
 |---|---|---|
 | `src/data/` | Data | fetch Hamburg feeds, normalize to 0..1, `setSignal()` |
 | `src/audio/` | Audio | Tone.js voices + FX, read `getSignal()` |
-| `src/visuals/` | Visuals | R3F scene, layers, post FX, read `getSignal()` |
+| `src/visuals/` | Visuals | MapLibre map + deck.gl layers, react to `onPhaseChange()`, publish the viewport |
 | `src/ui/` | UI | enter screen, overlay, debug panel |
 | `src/core/` | everyone | signal bus contract, change carefully |
 
@@ -26,11 +26,13 @@ Teams only talk through **signals** (`src/core/signals.ts`). Nobody waits on any
 
 ## Signals
 
-| Name | Meaning (0 → 1) | Audio | Visuals |
-|---|---|---|---|
-| `traffic` | empty → rush hour | grain density/size | spin speed |
-| `waterLevel` | low → high tide | filter cutoff | wave height |
-| `airQuality` | clean → bad | detune | color cyan → orange |
-| `bikes` | none → busy | playback rate, delay feedback | particle size |
+| Name | Meaning (0 → 1) | Audio |
+|---|---|---|
+| `traffic` | empty → rush hour | grain density/size |
+| `waterLevel` | low → high tide | filter cutoff |
+| `airQuality` | clean → bad | detune |
+| `bikes` | none → busy | playback rate, delay feedback |
 
-Stack: Vite 5 · React 18 · three.js / React Three Fiber · @react-three/postprocessing · Tone.js · leva. Node 18+.
+Traffic lights are separate, event-based: `src/core/traffic.ts` (phase changes per light) and `src/core/viewport.ts` (what the map shows). See `src/core/README.md`.
+
+Stack: Vite 5 · React 18 · MapLibre GL 5 + react-map-gl · deck.gl 9 · zustand · Tone.js · leva. Node 18+.

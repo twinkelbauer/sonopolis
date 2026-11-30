@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Context
 
-Sonopolis is a hackathon project built by a team of 4 people working in parallel. Speed beats ceremony. Stack: Vite 5 + React 18 + TypeScript, three.js via React Three Fiber, Tone.js for audio, leva for debug controls.
+Sonopolis is a hackathon project built by a team of 4 people working in parallel. Speed beats ceremony. Stack: Vite 5 + React 18 + TypeScript, MapLibre GL 5 (via react-map-gl) + deck.gl 9 for the map, zustand, Tone.js for audio, leva for debug controls.
 
 Commands: `npm run dev`, `npm run typecheck` (run before every push), `npm run build`.
 
