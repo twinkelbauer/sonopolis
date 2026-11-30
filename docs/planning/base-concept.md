@@ -34,11 +34,12 @@ Traffic Lights Data Hamburg (TLD), part of the city's Urban Data Platform.
 
 To verify in the first hour, before building on it:
 
-- [ ] HTTP endpoint responds and allows cross-origin requests from a browser
-- [ ] Exact WebSocket URL for MQTT, and that it is reachable from the venue network
-- [ ] Datastream type field and its values (expected: `properties/layerName`, e.g. `primary_signal`)
-- [ ] Encoding of signal states in observation results (which value means red, amber, green)
-- [ ] Geometry type of Things (points or lane lines)
+- [x] HTTP endpoint responds and allows cross-origin requests from a browser: `access-control-allow-origin: *`
+- [x] Exact WebSocket URL for MQTT: `wss://tld.iot.hamburg.de/mqtt` (mqtt.js connects, ~1,100 msg/s on `v1.1/Observations` for the whole city). Plain MQTT also on `tld.iot.hamburg.de:1883`. Venue network still to check.
+- [x] Datastream type field: `properties/layerName`, e.g. `primary_signal`, `cycle_second`, `detector_car`. Also useful: `properties/signalGroupID` (e.g. `K5`).
+- [x] Signal state encoding (`primary_signal`, from the Datastream's `unitOfMeasurement.definition`): `0=dark, 1=red, 2=amber, 3=green, 4=red-amber, 5=amber-flashing, 6=green-flashing, 9=unknown`. Observed cycle on Datastream 15: 4 → 3 → 2 → 1, about 60 s.
+- [x] Geometry of Things: one Thing per lane connection (name like `353_12`, `properties/trafficLightsID` = intersection `353`), Location is a GeoJSON `MultiLineString`, not a point. Reduce to a point ourselves. 20,086 Things in total.
+- Note: order observations by `resultTime`, not `phenomenonTime` (some phenomenonTimes lie ~24 h in the future).
 
 ## Tech stack
 
