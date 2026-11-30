@@ -20,8 +20,8 @@ type Source struct {
 var sources = []Source{
 	{
 		Name:  "lights",
-		Load:  loadTrafficLights, // geometry; reloaded hourly to pick up new lights
-		Every: time.Hour,
+		Load:  loadTrafficLights, // geometry; rarely changes, live state comes via mqtt
+		Every: 6 * time.Hour,
 		Stream: func(s *Store) func() {
 			c := streamTrafficLights(s)
 			return func() { c.Disconnect(250) }

@@ -6,8 +6,10 @@ import (
 	"fmt"
 	"log"
 	"net/url"
+	"os"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	mqtt "github.com/eclipse/paho.mqtt.golang"
@@ -130,6 +132,7 @@ func streamTrafficLights(s *Store) mqtt.Client {
 				} `json:"properties"`
 			} `json:"Datastream"`
 		}
+		mqttMsgs.Add(1)
 		if err := json.Unmarshal(m.Payload(), &obs); err != nil {
 			mqttErrs.report("bad payload: %v: %s", err, snippet(m.Payload()))
 			return
@@ -137,6 +140,7 @@ func streamTrafficLights(s *Store) mqtt.Client {
 		if obs.Datastream.Properties.LayerName != "primary_signal" {
 			return
 		}
+		mqttSignals.Add(1)
 		var result float64
 		if err := json.Unmarshal(obs.Result, &result); err != nil {
 			mqttErrs.report("bad primary_signal result on datastream %d: %s", obs.Datastream.ID, obs.Result)
@@ -153,11 +157,17 @@ func streamTrafficLights(s *Store) mqtt.Client {
 		}
 	}
 
+	host, _ := os.Hostname()
 	opts := mqtt.NewClientOptions().
 		AddBroker(tldMQTT).
-		SetClientID(fmt.Sprintf("sonopolis-%d", time.Now().UnixNano())).
+		// Stable per process and recognisable (contact: see userAgent); MQTT has no User-Agent header.
+		SetClientID(fmt.Sprintf("sonopolis-%s-%d", host, os.Getpid())).
+		SetCleanSession(true).
+		SetKeepAlive(60 * time.Second).
 		SetAutoReconnect(true).
 		SetConnectRetry(true).
+		SetConnectRetryInterval(10 * time.Second).
+		SetMaxReconnectInterval(2 * time.Minute).
 		SetOnConnectHandler(func(c mqtt.Client) {
 			log.Printf("[lights] mqtt connected, subscribing")
 			if t := c.Subscribe(tldTopic, 0, handler); t.Wait() && t.Error() != nil {
@@ -177,7 +187,17 @@ func streamTrafficLights(s *Store) mqtt.Client {
 			log.Printf("[lights] mqtt connect failed: %v", t.Error())
 		}
 	}()
+	go logMQTTRate()
 	return c
+}
+
+// Inbound message counters, logged once a minute so upstream traffic stays visible.
+var mqttMsgs, mqttSignals atomic.Int64
+
+func logMQTTRate() {
+	for range time.Tick(time.Minute) {
+		log.Printf("[lights] mqtt %d msgs/min (%d primary_signal)", mqttMsgs.Swap(0), mqttSignals.Swap(0))
+	}
 }
 
 // rateLog logs at most once per interval and reports how many messages were suppressed,
