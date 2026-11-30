@@ -63,14 +63,15 @@ export const PRESETS: Preset[] = [
         ],
       },
       {
+        // every switch of a highlighted light plays the splash bling the moment it flashes (no grid, no echo,
+        // so each sound pairs with one flash): height on screen picks the note, x the pan
         name: 'Lights',
         devices: [
-          { device: 'signal-bells', values: { harmony: 'follow', gate: 'screen', decay: 1.1, index: 10, shine: 0.5, volume: -8 } },
-          { device: 'delay', values: { mode: 'ping-pong', sync: '8n.', feedback: 0.22, mix: 0.18 } },
-          { device: 'reverb', values: { decay: 3, mix: 0.3 } },
+          { device: 'light-clicks', values: { gate: 'screen', decay: 0.8, red: 0.6, shine: 0.35, volume: -8 } },
+          { device: 'reverb', values: { decay: 2.5, mix: 0.25 } },
         ],
       },
-      { name: 'Bass', devices: [{ device: 'signal-bass', values: { gate: 'screen', volume: -16 } }] },
+      { name: 'Bass', devices: [{ device: 'signal-bass', values: { gate: 'screen', volume: -18 } }] },
     ],
     mappings: [
       { mod: [0, 0], target: [0, 1], key: 'bright', min: 0.35, max: 0.75 },

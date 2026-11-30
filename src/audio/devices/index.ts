@@ -13,6 +13,7 @@ import { filter } from './filter'
 import { granular } from './granular'
 import { phaser } from './phaser'
 import { lfoSynth } from './lfoSynth'
+import { lightClicks } from './lightClicks'
 import { noise } from './noise'
 import { overtones } from './overtones'
 import { reverb } from './reverb'
@@ -38,6 +39,7 @@ export const DEVICES: DeviceDef[] = [
   voicing,
   noise,
   granular,
+  lightClicks,
   signalBells,
   signalBellsFaust,
   signalBass,
