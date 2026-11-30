@@ -1,14 +1,15 @@
 import { setCarCounters, type CarCounter } from '../../core/cars'
+import { BACKEND_WS_URL } from './backendUrl'
 
 /**
  * Car counts from our Go backend (server/cars.go, protocol: docs/api/openapi.yaml → /ws).
  * Subscribes to all "cars" points (only ~830 stations, so no bbox) and reconnects on drop.
  * The backend polls the upstream feed every 5 minutes; updates arrive when a count changes.
  *
- * Active with ?source=live. Backend URL: VITE_BACKEND_WS, default ws://<this host>:8080/ws.
+ * Active with ?source=live. Backend URL: see backendUrl.ts (same-origin /api/ws via the Vite proxy).
  */
 
-const WS_URL: string = import.meta.env.VITE_BACKEND_WS ?? `ws://${location.hostname}:8080/ws`
+const WS_URL = BACKEND_WS_URL
 const LABEL = 'cars'
 
 interface Point {

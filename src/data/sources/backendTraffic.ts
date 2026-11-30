@@ -1,15 +1,16 @@
 import { emitPhaseChange, getSignalById, setTrafficSignals, type Phase, type TrafficSignal } from '../../core/traffic'
 import { viewport, type Bounds } from '../../core/viewport'
+import { BACKEND_WS_URL } from './backendUrl'
 
 /**
  * Live traffic lights from our Go backend (server/, protocol: docs/api/openapi.yaml → /ws).
  * Subscribes to the "traffic lights" points inside the map viewport, resubscribes when the map moves,
  * and turns each value change into a PhaseChange. Reconnects automatically.
  *
- * Active by default (off with ?source=fake). Backend URL: VITE_BACKEND_WS, default ws://<this host>:8080/ws.
+ * Active by default (off with ?source=fake). Backend URL: see backendUrl.ts (same-origin /api/ws via the Vite proxy).
  */
 
-const WS_URL: string = import.meta.env.VITE_BACKEND_WS ?? `ws://${location.hostname}:8080/ws`
+const WS_URL = BACKEND_WS_URL
 const LABEL = 'traffic lights'
 const PAD = 0.25 // subscribe slightly beyond the viewport so lights at the edge are already known
 const RESUBSCRIBE_DEBOUNCE_MS = 300

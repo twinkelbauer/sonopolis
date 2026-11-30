@@ -11,6 +11,8 @@ services:
     environment:
       # File events don't reliably cross the VM boundary on macOS; poll instead.
       CHOKIDAR_USEPOLLING: "true"
+      # Vite proxies /api (incl. the /api/ws WebSocket) to the backend container.
+      BACKEND_URL: http://server:8080
     # `compose watch` keeps the container in sync with the file tree (node_modules stays inside the image).
     develop:
       watch:
