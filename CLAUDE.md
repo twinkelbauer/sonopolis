@@ -6,6 +6,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Sonopolis is a hackathon project built by a team of 4 people working in parallel. Speed beats ceremony. The codebase is just starting; there is no build, lint, or test setup yet. Update this file once a stack is chosen.
 
+## No tests
+
+Do not write tests (unit, integration, e2e) or add test frameworks. Speed is the priority. Verify changes by running the app instead.
+
 ## Repository layout
 
 - `docs/`: project documentation.
@@ -17,7 +21,7 @@ This overrides the default "commit/push only when asked" behavior: the team has 
 
 - Work directly on `main`. No feature branches, no pull requests.
 - Commit small, self-contained changes often and push immediately after each commit.
-- Use [Conventional Commits](https://www.conventionalcommits.org/): `<type>(<optional scope>): <description>`, e.g. `feat(audio): add playback controls`. Types: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`. Imperative mood, lowercase, no trailing period.
+- Use [Conventional Commits](https://www.conventionalcommits.org/): `<type>(<optional scope>): <description>`, e.g. `feat(audio): add playback controls`. Types: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `build`, `ci`, `chore`. Imperative mood, lowercase, no trailing period.
 - Before pushing, always sync: `git pull --rebase origin main`, then `git push origin main`.
 - If the push is rejected because someone else pushed first, pull with rebase again and retry.
 - Resolve conflicts automatically without asking:
