@@ -78,6 +78,8 @@ export const PRESETS: Preset[] = [
         name: 'Lights',
         devices: [
           { device: 'light-clicks', values: { gate: 'screen', decay: 0.5, red: 0.6, shine: 0.35, volume: -8 } },
+          // a faint, damped 8th-note echo that follows the BPM; quiet enough that the dry click stays the event
+          { device: 'delay', values: { mode: 'ping-pong', sync: '8n', feedback: 0.2, damp: 3500, mix: 0.12 } },
           { device: 'reverb', values: { decay: 1.5, mix: 0.15 } },
         ],
       },
