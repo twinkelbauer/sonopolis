@@ -19,6 +19,7 @@ const VERT = /* glsl */ `
   uniform mat4 uMatrix;
   uniform vec2 uViewport;
   uniform float uSize;
+  uniform float uStreak;
   attribute vec2 aOffset;
   attribute vec3 aColor;
   attribute vec3 aPrev;
@@ -33,10 +34,12 @@ const VERT = /* glsl */ `
   varying float vLevel;
   void main() {
     vec4 clip = uMatrix * vec4(aOffset, 0.0, 1.0);
-    // Screen-space quad around the projected center, size in pixels.
-    clip.xy += position.xy * uSize * 2.0 / uViewport * clip.w;
+    // Screen-space quad around the projected center, size in pixels,
+    // stretched sideways (uStreak) to fit the horizontal light streaks.
+    vec2 quad = position.xy * vec2(uStreak, 1.0);
+    clip.xy += quad * uSize * 2.0 / uViewport * clip.w;
     gl_Position = clip;
-    vUv = position.xy;
+    vUv = quad;
     vColor = aColor;
     vPrev = aPrev;
     vChangedAt = aChangedAt;
@@ -48,6 +51,7 @@ const VERT = /* glsl */ `
 const FRAG = /* glsl */ `
   uniform float uTime;
   uniform float uFade;
+  uniform float uStreak;
   varying vec2 vUv;
   varying vec3 vColor;
   varying vec3 vPrev;
@@ -56,7 +60,6 @@ const FRAG = /* glsl */ `
   varying float vLevel;
   void main() {
     float r = length(vUv);
-    if (r > 1.0) discard;
     float age = max(0.0, uTime - vChangedAt);
 
     // Smooth color crossfade from the previous phase.
@@ -74,6 +77,21 @@ const FRAG = /* glsl */ `
     float edge = smoothstep(1.0, 0.75, r);
     float glow = (halo * breath * (1.0 + 1.6 * flare) + ring * 0.9) * edge;
     vec3 rgb = col * glow + mix(col, vec3(1.0), 0.65) * core * (1.0 + flare);
+
+    // Synthwave lens streaks: a hot thin horizontal line with a soft bloom, two faint
+    // parallel scan lines, shimmer running outward, tips shifting to magenta and cyan.
+    float ax = abs(vUv.x) / uStreak;
+    float len = 0.55 + 0.25 * breath + 0.7 * flare;
+    float along = exp(-ax * 3.2 / len) * smoothstep(1.0, 0.8, ax);
+    float y = vUv.y;
+    float thin = exp(-y * y * 1400.0);
+    float bloom = exp(-y * y * 70.0) * 0.22;
+    float scan = (exp(-pow((abs(y) - 0.14) * 70.0, 2.0)) * 0.35) * exp(-ax * 7.0 / len);
+    float shimmer = 0.85 + 0.15 * sin(ax * 38.0 - uTime * 5.0 + vSeed * 6.2831);
+    float streak = (thin * 1.3 + bloom + scan) * along * shimmer;
+    vec3 tip = mix(vec3(1.0, 0.18, 0.72), vec3(0.15, 0.9, 1.0), smoothstep(0.25, 0.8, ax));
+    vec3 streakCol = mix(mix(col, vec3(1.0), 0.35 * thin), tip, 0.6 * smoothstep(0.05, 0.6, ax));
+    rgb += streakCol * streak;
     float a = uFade * vLevel;
     gl_FragColor = vec4(rgb * a, 1.0);
   }
@@ -91,6 +109,8 @@ function hashSeed(id: string): number {
 export interface SignalGlowSettings {
   /** Multiplier on the pixel size (debug panel) */
   scale: number
+  /** Horizontal streak length, in glow radii (1 = no streaks) */
+  streak: number
 }
 
 export function createSignalGlowLayer(settings: SignalGlowSettings): CustomLayerInterface {
@@ -105,6 +125,7 @@ export function createSignalGlowLayer(settings: SignalGlowSettings): CustomLayer
     uMatrix: { value: new THREE.Matrix4() },
     uViewport: { value: new THREE.Vector2(1, 1) },
     uSize: { value: 40 },
+    uStreak: { value: 4 },
     uTime: { value: 0 },
     uFade: { value: 0 },
   }
@@ -237,6 +258,7 @@ export function createSignalGlowLayer(settings: SignalGlowSettings): CustomLayer
       uniforms.uSize.value = px
       uniforms.uTime.value = seconds()
       uniforms.uFade.value = fade
+      uniforms.uStreak.value = Math.max(1, settings.streak)
 
       renderer.resetState()
       // three caches the canvas size from creation; follow resizes.

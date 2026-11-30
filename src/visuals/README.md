@@ -9,7 +9,7 @@
 - `map/config.ts`: basemap, initial view, phase colors, debounce.
 - `map/useViewportReporter.ts`: publishes bounds, zoom, visible ids and the screen projector after panning.
 - `layers/Signals.ts`: traffic lights as soft additive glow sprites plus a crisp core dot; both flare up on each phase change.
-- `three/SignalGlowLayer.ts`: close-up traffic light glow in three.js (MapLibre custom layer sharing the map's WebGL context, one instanced draw call, all animation in the shader). Fades in from zoom 15.5 to 16.5 (`three/closeUp.ts`) while the deck sprites in `layers/Signals.ts` fade out. Size via `closeUpGlow` in the leva `map` folder.
+- `three/SignalGlowLayer.ts`: close-up traffic light glow in three.js (MapLibre custom layer sharing the map's WebGL context, one instanced draw call, all animation in the shader), with synthwave-style horizontal light streaks. Fades in from zoom 15.5 to 16.5 (`three/closeUp.ts`) while the deck sprites in `layers/Signals.ts` fade out. Size via `closeUpGlow`, streak length via `streaks` in the leva `map` folder.
 - `layers/Cars.ts`: car counting stations as a blue haze under the lights, size and brightness by 5-min count, flares when a count changes. Toggle with `showCars` in the leva `map` folder.
 - `layers/PulseColumns.ts`: a beam of light rises from a signal on phase change (best seen with the map tilted).
 - **New layer:** create `layers/<Name>.ts` exporting a `DeckLayerFactory` (`(ctx) => deck layer(s) | null`), then add one line to `layers/index.ts`.
