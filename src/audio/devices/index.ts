@@ -1,4 +1,6 @@
 import { amp } from './amp'
+import { bowls } from './bowls'
+import { choir } from './choir'
 import { autoPan } from './autoPan'
 import { chorus } from './chorus'
 import { crusher } from './crusher'
@@ -9,9 +11,12 @@ import { granular } from './granular'
 import { phaser } from './phaser'
 import { lfoSynth } from './lfoSynth'
 import { noise } from './noise'
+import { overtones } from './overtones'
 import { reverb } from './reverb'
+import { shruti } from './shruti'
 import { signalBells } from './signalBells'
 import { stepSequencer } from './stepSequencer'
+import { tapeLoops } from './tapeLoops'
 import type { DeviceDef } from './types'
 import { unison } from './unison'
 import { voicing } from './voicing'
@@ -27,6 +32,11 @@ export const DEVICES: DeviceDef[] = [
   noise,
   granular,
   signalBells,
+  shruti,
+  overtones,
+  choir,
+  bowls,
+  tapeLoops,
   // effects
   filter,
   amp,
