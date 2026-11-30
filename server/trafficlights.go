@@ -30,6 +30,15 @@ const tldTopic = "v1.1/Observations?$select=phenomenonTime,result&$expand=Datast
 
 func lightID(datastreamID int64) string { return fmt.Sprintf("tl_%d", datastreamID) }
 
+// signalGroup identifies the lanes that switch together (one intersection's signal group, e.g. "353:K5").
+// Falls back to "" when either part is missing, so those lights stay individual.
+func signalGroup(intersection, group string) string {
+	if intersection == "" || group == "" {
+		return ""
+	}
+	return intersection + ":" + group
+}
+
 // laneKind maps TLD laneType values (e.g. "KFZ/Radfahrer", "Fußgänger") to the frontend's SignalKind.
 func laneKind(laneType string) string {
 	switch {
@@ -52,18 +61,22 @@ func loadTrafficLights(ctx context.Context, s *Store) error {
 	q := url.Values{
 		"$top":    {"1000"},
 		"$select": {"@iot.id,properties"},
-		"$expand": {"Locations($select=location),Datastreams($filter=properties/layerName eq 'primary_signal';$select=@iot.id)"},
+		"$expand": {"Locations($select=location),Datastreams($filter=properties/layerName eq 'primary_signal';$select=@iot.id,properties)"},
 	}
 	n, noGeom := 0, 0
 	now := time.Now().UTC()
 	err := fetchAll(ctx, tldHTTP, "/Things", q, func(raw json.RawMessage) error {
 		var things []struct {
 			Properties struct {
-				LaneType string `json:"laneType"`
+				LaneType        string `json:"laneType"`
+				TrafficLightsID string `json:"trafficLightsID"`
 			} `json:"properties"`
 			Locations   []Location `json:"Locations"`
 			Datastreams []struct {
-				ID int64 `json:"@iot.id"`
+				ID         int64 `json:"@iot.id"`
+				Properties struct {
+					SignalGroupID string `json:"signalGroupID"`
+				} `json:"properties"`
 			} `json:"Datastreams"`
 		}
 		if err := json.Unmarshal(raw, &things); err != nil {
@@ -84,7 +97,12 @@ func loadTrafficLights(ctx context.Context, s *Store) error {
 				if _, exists := s.Get(id); exists {
 					continue // keep live state on reload
 				}
-				p := Point{ID: id, Lat: lat, Lon: lon, Value: stateUnknown, Label: labelTrafficLight, Kind: laneKind(t.Properties.LaneType), UpdatedAt: now}
+				p := Point{
+					ID: id, Lat: lat, Lon: lon, Value: stateUnknown, Label: labelTrafficLight, UpdatedAt: now,
+					Kind:         laneKind(t.Properties.LaneType),
+					Intersection: t.Properties.TrafficLightsID,
+					Group:        signalGroup(t.Properties.TrafficLightsID, ds.Properties.SignalGroupID),
+				}
 				if seen, ok := lastSeen.LoadAndDelete(id); ok {
 					p.Value, p.UpdatedAt = seen.(Point).Value, seen.(Point).UpdatedAt
 				}

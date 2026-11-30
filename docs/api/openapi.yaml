@@ -171,6 +171,16 @@ components:
               enum: [car, bike, pedestrian, other]
               readOnly: true
               description: Traffic lights only, from the lane's TLD laneType. Omitted for other labels.
+            intersection:
+              type: string
+              readOnly: true
+              description: Traffic lights only, the TLD trafficLightsID of the junction (e.g. "353").
+              example: "353"
+            group:
+              type: string
+              readOnly: true
+              description: Traffic lights only, "<intersection>:<signalGroupID>". All lanes of a group switch together.
+              example: "353:K5"
             updatedAt:
               type: string
               format: date-time

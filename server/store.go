@@ -17,13 +17,15 @@ type PointInput struct {
 }
 
 type Point struct {
-	ID        string    `json:"id"`
-	Lat       float64   `json:"lat"`
-	Lon       float64   `json:"lon"`
-	Value     float64   `json:"value"`
-	Label     string    `json:"label"`
-	Kind      string    `json:"kind,omitempty"`
-	UpdatedAt time.Time `json:"updatedAt"`
+	ID           string    `json:"id"`
+	Lat          float64   `json:"lat"`
+	Lon          float64   `json:"lon"`
+	Value        float64   `json:"value"`
+	Label        string    `json:"label"`
+	Kind         string    `json:"kind,omitempty"`
+	Intersection string    `json:"intersection,omitempty"`
+	Group        string    `json:"group,omitempty"`
+	UpdatedAt    time.Time `json:"updatedAt"`
 }
 
 // Change is emitted after every mutation that alters a point. Point is nil for deletes.
