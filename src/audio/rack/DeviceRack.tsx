@@ -8,6 +8,7 @@ import { addMappings, modulation, startLearn, unmap, useModulation, type Mapping
 import { Chain, type RackDevice, type RackOps } from './Chain'
 import { ClockControls } from './ClockControls'
 import { createTaps } from './Displays'
+import { MasterMeter } from './MasterMeter'
 import * as graph from './graph'
 import { isSilenced, Mixer, type MixTrack } from './Mixer'
 import { PRESETS, type Preset } from './presets'
@@ -367,6 +368,7 @@ export function DeviceRack() {
           {copied ? 'Link copied ✓' : 'Share'}
         </button>
         <ClockControls />
+        <MasterMeter />
       </div>
 
       {view === 'mixer' ? (

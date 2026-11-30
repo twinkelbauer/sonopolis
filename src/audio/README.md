@@ -2,7 +2,9 @@
 
 **Reads:** `getSignal()` · **Entry:** `engine.ts` → `startAudio()` (called on page load from `App.tsx`, again on the enter click)
 
-Signal flow: `voices/* + rack devices → fx/chain.ts (filter → FeedbackDelay → Reverb 5s → Limiter) → splash lowpass → speakers`
+Signal flow: `voices/* + rack devices → fx/chain.ts (filter → FeedbackDelay → Reverb 3.5s → trim -6 dB → Compressor → Limiter) → splash lowpass → speakers`
+
+Track strips sum at 0 dB, so the trim gives the dynamics headroom: the compressor (threshold -18 dB, 3:1, 250 ms release) levels gently and the limiter only catches peaks. Without it the limiter ducked the whole mix on every loud hit. The tab bar shows master peak and gain reduction (`rack/MasterMeter.tsx` reading `getMasterStats()`); the console logs `[audio] master GR …` whenever reduction passes -6 dB.
 
 ## Startup and splash
 

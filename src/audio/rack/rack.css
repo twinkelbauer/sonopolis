@@ -162,3 +162,11 @@
 .knob-learn { cursor: pointer; border-radius: 3px; outline: 1px dashed #5ad1c8; background: #5ad1c815; }
 .knob-learn svg { cursor: pointer; }
 .knob-learn:hover { background: #5ad1c840; }
+
+/* master meter (tab bar, right of the clock) */
+.master-meter { display: flex; align-items: center; gap: 6px; padding-left: 12px; color: #8a909c; flex: none; font-size: 10px; }
+.master-meter-bar { width: 60px; height: 6px; background: #111317; border-radius: 1px; overflow: hidden; }
+.master-meter-fill { height: 100%; width: 0; background: #5ad17a; }
+.master-meter-fill.clip { background: #ff5a3c; }
+.master-meter-gr { min-width: 52px; font-variant-numeric: tabular-nums; }
+.master-meter-gr.hot { color: #ff5a3c; }
