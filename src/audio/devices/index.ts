@@ -1,4 +1,12 @@
+import { amp } from './amp'
+import { autoPan } from './autoPan'
+import { chorus } from './chorus'
+import { crusher } from './crusher'
+import { delay } from './delay'
+import { filter } from './filter'
 import { granular } from './granular'
+import { phaser } from './phaser'
+import { reverb } from './reverb'
 import { lfoSynth } from './lfoSynth'
 import { noise } from './noise'
 import { stepSequencer } from './stepSequencer'
@@ -15,4 +23,13 @@ export const DEVICES: DeviceDef[] = [
   voicing,
   noise,
   granular,
+  // effects
+  filter,
+  amp,
+  delay,
+  reverb,
+  chorus,
+  phaser,
+  crusher,
+  autoPan,
 ]

@@ -15,11 +15,11 @@ export const noise: DeviceDef = {
     { type: 'select', key: 'color', label: 'Color', options: COLORS, default: 'pink' },
     { type: 'select', key: 'filterType', label: 'Filter', options: TYPES, default: 'bandpass' },
     { type: 'knob', key: 'cutoff', label: 'Cutoff', min: 60, max: 16000, default: 800, log: true, format: hz },
-    { type: 'knob', key: 'reso', label: 'Reso', min: 0.1, max: 15, default: 2, log: true, format: fixed(1) },
+    { type: 'knob', key: 'reso', label: 'Reso', min: 0.1, max: 15, default: 1, log: true, format: fixed(1) },
     { type: 'select', key: 'lfoWave', label: 'Sweep', options: WAVES, default: 'sine' },
     { type: 'knob', key: 'rate', label: 'Rate', min: 0.02, max: 10, default: 0.1, log: true, format: hz },
     { type: 'knob', key: 'depth', label: 'Depth', min: 0, max: 1, default: 0.4, format: pct },
-    { type: 'knob', key: 'volume', label: 'Volume', min: -48, max: 0, default: -18, format: db },
+    { type: 'knob', key: 'volume', label: 'Volume', min: -48, max: 6, default: -4, format: db },
   ],
   displays: [
     { type: 'lfo', wave: 'lfoWave', rate: 'rate', depth: 'depth' },
