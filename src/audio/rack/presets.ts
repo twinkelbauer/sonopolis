@@ -40,7 +40,93 @@ const roomVerb = { device: 'reverb', values: { decay: 7, mix: 0.35 } }
 /** Rack presets, offered in the tab bar. Loading one replaces all tracks and starts the clock. The first one loads on startup. */
 export const PRESETS: Preset[] = [
   {
-    // Default, loaded on page load: muffled under the splash, opens up when entering the map.
+    // Default, loaded on page load: a steady four-on-the-floor house beat that the traffic lights play with.
+    // Every Signal modulator sits first in its track (audio passes through) and drives a knob further right.
+    name: 'City House',
+    bpm: 124,
+    tracks: [
+      {
+        // the steady core: kick on every beat, clap on 2 and 4, open hat on the offbeats
+        name: 'Kick & Clap',
+        devices: [
+          {
+            device: 'drum-kit-909',
+            values: { bd: 'x...x...x...x...', cp: '....x.......x...', hh: '................', oh: '..x...x...x...x.', volume: -9 },
+          },
+        ],
+      },
+      {
+        // more switching lights on screen → busier 16th hats and rimshots
+        name: 'Hats',
+        volume: -4,
+        devices: [
+          { device: 'signal', values: { source: 'lights: activity', smooth: 1.5 } },
+          {
+            device: 'drum-kit-909',
+            values: { bd: '................', cp: '................', hh: 'xxxxxxxxxxxxxxxx', rim: '...x..x....x..x.', tune: 1.08, volume: -16 },
+          },
+          { device: 'auto-pan', values: { rate: 0.25, depth: 0.5 } },
+        ],
+      },
+      {
+        // offbeat root bass; the share of green lights opens its filter
+        name: 'Bass',
+        devices: [
+          { device: 'signal', values: { source: 'lights: green', smooth: 2 } },
+          { device: 'step-sequencer', values: { harmony: 'follow', sound: 'bass', mode: 'fixed', note: 38, pattern: '..x...x...x...x.', decay: 0.22, volume: -12 } },
+          { device: 'filter', values: { filterType: 'lowpass', cutoff: 400, reso: 3 } },
+        ],
+      },
+      {
+        // chord pad that "stabs": every green/red switch on screen kicks the filter open
+        name: 'Chords',
+        volume: -3,
+        devices: [
+          { device: 'signal', values: { source: 'lights: hit', decay: 0.35 } },
+          { device: 'voicing', values: { harmony: 'follow', octave: 4, spread: 'close', wave: 'sawtooth', attack: 0.8, release: 2, bright: 4000, volume: -22 } },
+          { device: 'filter', values: { filterType: 'lowpass', cutoff: 300, reso: 5 } },
+          { device: 'chorus', values: { rate: 0.6, depth: 0.5, mix: 0.4 } },
+          { device: 'delay', values: { mode: 'ping-pong', sync: '8n.', feedback: 0.3, mix: 0.2 } },
+        ],
+      },
+      {
+        // one bell per light switch near the center, plus a dub delay
+        name: 'Lights',
+        devices: [
+          { device: 'signal-bells', values: { harmony: 'follow', gate: 'screen', decay: 0.8, index: 6, shine: 0.3, volume: -14 } },
+          { device: 'delay', values: { mode: 'ping-pong', sync: '8n.', feedback: 0.35, mix: 0.25 } },
+          { device: 'reverb', values: { decay: 3, mix: 0.3 } },
+        ],
+      },
+      {
+        // amber switches swell a phased noise wash (silent in between)
+        name: 'Amber Sweep',
+        devices: [
+          { device: 'signal', values: { source: 'lights: amber hit', decay: 1.5 } },
+          { device: 'noise', values: { color: 'white', filterType: 'bandpass', cutoff: 3000, reso: 2, rate: 0.2, depth: 0.6, volume: -48 } },
+          { device: 'phaser', values: { rate: 0.4, octaves: 4, mix: 0.6 } },
+          { device: 'reverb', values: { decay: 4, mix: 0.4 } },
+        ],
+      },
+      {
+        // bike and pedestrian lights get crunchy little plucks on the 16th grid
+        name: 'Bike & Walk',
+        devices: [
+          { device: 'kind-plucks', values: { gate: 'screen', quantize: '16n', volume: -18 } },
+          { device: 'crusher', values: { bits: 8, mix: 0.3 } },
+          { device: 'delay', values: { mode: 'ping-pong', sync: '16n', feedback: 0.25, mix: 0.2 } },
+        ],
+      },
+    ],
+    mappings: [
+      { mod: [1, 0], target: [1, 1], key: 'prob', min: 0.3, max: 1 },
+      { mod: [2, 0], target: [2, 2], key: 'cutoff', min: 0.33, max: 0.6 },
+      { mod: [3, 0], target: [3, 2], key: 'cutoff', min: 0.3, max: 0.72 },
+      { mod: [5, 0], target: [5, 1], key: 'volume', min: 0, max: 0.62 },
+    ],
+  },
+  {
+    // Former default: muffled under the splash, opens up when entering the map.
     name: 'Streetlight Symphony',
     bpm: 84,
     tracks: [
