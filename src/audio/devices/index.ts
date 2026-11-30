@@ -7,6 +7,7 @@ import { filter } from './filter'
 import { granular } from './granular'
 import { phaser } from './phaser'
 import { lfoSynth } from './lfoSynth'
+import { mixer } from './mixer'
 import { noise } from './noise'
 import { reverb } from './reverb'
 import { signalBells } from './signalBells'
@@ -34,4 +35,6 @@ export const DEVICES: DeviceDef[] = [
   phaser,
   crusher,
   autoPan,
+  // racks
+  mixer,
 ]
