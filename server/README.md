@@ -4,6 +4,7 @@ Implements [`docs/api/openapi.yaml`](../docs/api/openapi.yaml) (in-memory, CORS 
 
 ```
 cd server && go run .          # listens on :8080 (override with PORT=...)
+docker compose up --build server   # same, in a container (also started by plain `docker compose up`)
 curl 'localhost:8080/points?label=traffic%20lights&bbox=9.98,53.54,10.01,53.56&limit=1000'
 ```
 

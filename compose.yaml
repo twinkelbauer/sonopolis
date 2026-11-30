@@ -20,3 +20,16 @@ services:
       - ALL
     security_opt:
       - no-new-privileges:true
+
+  # Go backend (server/): API from docs/api/openapi.yaml, filled with live Hamburg data on startup.
+  server:
+    build: ./server
+    image: sonopolis-server
+    ports:
+      - "8080:8080"
+    restart: unless-stopped
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
