@@ -100,23 +100,36 @@ function ChannelStrip(props: {
   )
 }
 
+/** One rAF loop for every strip meter instead of one per strip. */
+const meterSubs = new Set<() => void>()
+let meterRaf = 0
+function meterLoop() {
+  if (!document.hidden) meterSubs.forEach((fn) => fn())
+  meterRaf = meterSubs.size ? requestAnimationFrame(meterLoop) : 0
+}
+function onMeterFrame(fn: () => void) {
+  meterSubs.add(fn)
+  if (!meterRaf) meterRaf = requestAnimationFrame(meterLoop)
+  return () => {
+    meterSubs.delete(fn)
+  }
+}
+
 /** Peak meter, green → red near clipping. Reads the analyser directly on every frame. */
 function StripMeter({ chain }: { chain: string }) {
   const fill = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    let raf = 0
-    const tick = () => {
-      const dB = 20 * Math.log10(Math.max(getStripLevel(chain), 1e-6))
-      const el = fill.current
-      if (el) {
-        el.style.height = `${Math.min(1, Math.max(0, (dB + 60) / 60)) * 100}%`
-        el.classList.toggle('clip', dB > -1)
-      }
-      raf = requestAnimationFrame(tick)
-    }
-    raf = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(raf)
-  }, [chain])
+  useEffect(
+    () =>
+      onMeterFrame(() => {
+        const dB = 20 * Math.log10(Math.max(getStripLevel(chain), 1e-6))
+        const el = fill.current
+        if (el) {
+          el.style.height = `${Math.min(1, Math.max(0, (dB + 60) / 60)) * 100}%`
+          el.classList.toggle('clip', dB > -1)
+        }
+      }),
+    [chain],
+  )
   return (
     <div className="strip-meter">
       <div ref={fill} className="strip-meter-fill" />

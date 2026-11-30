@@ -9,7 +9,8 @@ export interface Taps {
 }
 
 export function createTaps(): Taps {
-  return { wave: new Tone.Analyser('waveform', 1024), fft: new Tone.Analyser({ type: 'fft', size: 1024, smoothing: 0.75 }) }
+  // 512 bins is enough for a 128 px spectrum and halves the FFT work per frame.
+  return { wave: new Tone.Analyser('waveform', 1024), fft: new Tone.Analyser({ type: 'fft', size: 512, smoothing: 0.75 }) }
 }
 
 const W = 128
@@ -292,6 +293,8 @@ export function Displays(props: {
   valuesRef.current = values
   const panelsRef = useRef(panels)
   panelsRef.current = panels
+  const root = useRef<HTMLDivElement>(null)
+  const visible = useRef(true)
 
   useEffect(() => {
     const dpr = window.devicePixelRatio || 1
@@ -301,8 +304,13 @@ export function Displays(props: {
     const gain = { v: 0.1 }
     const hist: number[] = []
     let sampleT = 0
+    let frameNo = 0
 
     const frame = (now: number) => {
+      raf = requestAnimationFrame(frame)
+      // 30 Hz is plenty for 128 px canvases; skip hidden tabs and cards scrolled out of the rack,
+      // so the map and Tone's scheduler get the main thread back.
+      if (++frameNo % 2 || document.hidden || !visible.current) return
       const dt = Math.min(0.1, (now - last) / 1000)
       last = now
       const v = valuesRef.current
@@ -333,14 +341,20 @@ export function Displays(props: {
         else if (p.type === 'filter') drawFilter(ctx, p, v, lfo)
         else if (p.type === 'signal') drawSignal(ctx, hist)
       })
-      raf = requestAnimationFrame(frame)
     }
     raf = requestAnimationFrame(frame)
-    return () => cancelAnimationFrame(raf)
+    const io = new IntersectionObserver(([e]) => {
+      visible.current = e.isIntersecting
+    })
+    if (root.current) io.observe(root.current)
+    return () => {
+      cancelAnimationFrame(raf)
+      io.disconnect()
+    }
   }, [taps])
 
   return (
-    <div className="device-displays">
+    <div ref={root} className="device-displays">
       {panels.map((_, i) => (
         <canvas key={i} ref={(el) => {
             canvases.current[i] = el
