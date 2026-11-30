@@ -1,6 +1,6 @@
 /**
- * Splash background: sound-wave rings that bounce out from the title, a beat
- * ring hugging the title, and a soft ripple field. uBurst (0..1) blows
+ * Splash background: sound-wave rings that drift out from the title, a slowly
+ * breathing ring hugging the title, and a soft ripple field. uBurst (0..1) blows
  * everything outward and fades it when the user enters.
  */
 export const splashRingsFrag = /* glsl */ `
@@ -17,12 +17,8 @@ export const splashRingsFrag = /* glsl */ `
   const vec3 PINK = vec3(1.0, 0.42, 0.78);
   const float PI = 3.14159265;
 
-  float bounceOut(float t) {
-    if (t < 1.0 / 2.75) return 7.5625 * t * t;
-    if (t < 2.0 / 2.75) { t -= 1.5 / 2.75; return 7.5625 * t * t + 0.75; }
-    if (t < 2.5 / 2.75) { t -= 2.25 / 2.75; return 7.5625 * t * t + 0.9375; }
-    t -= 2.625 / 2.75; return 7.5625 * t * t + 0.984375;
-  }
+  // Gentle ease-out: rings glide outward and settle, no bounce.
+  float easeOut(float t) { return 1.0 - pow(1.0 - t, 1.8); }
 
   float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 
@@ -46,30 +42,29 @@ export const splashRingsFrag = /* glsl */ `
 
     vec3 col = vec3(0.0);
 
-    // Expanding bounce rings, staggered.
+    // Expanding rings, staggered.
     const int N = 5;
     for (int i = 0; i < N; i++) {
       float fi = float(i);
       float life = fract(uPhase + fi / float(N));
-      float r = 0.12 + bounceOut(life) * (0.95 + burst * 1.5);
+      float r = 0.12 + easeOut(life) * (0.95 + burst * 1.5);
       // Slight wobble so rings feel acoustic, not geometric.
-      r += 0.001 * sin(ang * 5.0 + t * 1.3 + fi) * (1.0 - life);
+      r += 0.001 * sin(ang * 5.0 + t * 0.4 + fi) * (1.0 - life);
       float w = 0.0018 + 0.006 * life;
       float fade = smoothstep(0.0, 0.06, life) * pow(1.0 - life, 1.6);
       vec3 tint = mix(CYAN, mix(VIOLET, PINK, 0.15 + 0.15 * sin(fi * 1.7)), life);
       col += tint * ring(d, r, w) * fade * 0.38;
     }
 
-    // Beat ring around the title: snaps out and bounces back once per beat.
-    float beat = fract(t * 0.75);
-    float kick = 1.0 - bounceOut(clamp(beat * 1.6, 0.0, 1.0));
+    // Ring around the title: breathes in and out slowly.
+    float kick = 0.5 + 0.5 * sin(t * 1.1);
     float rBeat = 0.235 + 0.022 * kick + burst * 0.4;
-    float arc = 0.65 + 0.35 * sin(ang * 3.0 - t * 1.4);
+    float arc = 0.65 + 0.35 * sin(ang * 3.0 - t * 0.35);
     col += CYAN * ring(d, rBeat, 0.0025) * (0.28 + 0.22 * kick) * arc;
     col += VIOLET * ring(d, rBeat + 0.03, 0.0015) * 0.15 * (1.0 - arc * 0.6);
 
     // Fine ripple field, fading with distance.
-    float ripple = sin(d * 70.0 - t * 3.0) * 0.5 + 0.5;
+    float ripple = sin(d * 70.0 - t * 0.8) * 0.5 + 0.5;
     col += CYAN * pow(ripple, 8.0) * 0.025 * exp(-d * 2.5);
 
     // Center bloom behind the title.
@@ -91,4 +86,4 @@ export const splashRingsFrag = /* glsl */ `
 `
 
 /** Ring clock speed in cycles per second for a given burst (0..1). */
-export const splashRingSpeed = (burst: number) => 0.16 + burst * burst * 1.4
+export const splashRingSpeed = (burst: number) => 0.06 + burst * burst * 1.4
