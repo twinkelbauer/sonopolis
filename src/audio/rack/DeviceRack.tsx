@@ -19,13 +19,10 @@ type View = 'devices' | 'mixer'
 
 let nextUid = 1
 let nextTrackId = 2
-<<<<<<< Updated upstream
 /** A rack from a share link (`#rack=…`), loaded once audio has started. Read once, so StrictMode can't load it twice. */
 let sharedRack = readSharedRack()
-=======
-/** The default preset loads once per page (guards StrictMode's double mount). */
-let defaultLoaded = false
->>>>>>> Stashed changes
+/** The default preset loads once per page (guards StrictMode's double mount); a share link replaces it. */
+let defaultLoaded = sharedRack !== null
 
 const MIN_HEIGHT = 140
 const HEIGHT_KEY = 'rack-height'
