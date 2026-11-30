@@ -1,5 +1,5 @@
 import { IconLayer, ScatterplotLayer } from '@deck.gl/layers'
-import type { TrafficSignal } from '../../core/traffic'
+import type { SignalKind, TrafficSignal } from '../../core/traffic'
 import { ADDITIVE, phaseRgb, type DeckLayerFactory } from '../map/deck'
 import { closeUpMix } from '../three/closeUp'
 
@@ -27,6 +27,18 @@ function makeGlowSprite(size = 128): string {
 export const GLOW_ATLAS = makeGlowSprite()
 export const GLOW_MAPPING = { glow: { x: 0, y: 0, width: 128, height: 128, mask: true } }
 
+/**
+ * Kinds differ by weight, not color (phase color carries the sound link):
+ * cars are big soft glows, bikes medium, pedestrians small sharp points.
+ * glow/flare in px (rest size / extra size on a pulse), alpha = glow alpha at rest, core = dot radius in px.
+ */
+const KIND_STYLE: Record<SignalKind, { glow: number; flare: number; alpha: number; core: number }> = {
+  car: { glow: 36, flare: 110, alpha: 50, core: 2 },
+  bike: { glow: 20, flare: 60, alpha: 70, core: 2.5 },
+  pedestrian: { glow: 10, flare: 24, alpha: 110, core: 2.2 },
+  other: { glow: 18, flare: 60, alpha: 55, core: 2 },
+}
+
 /** Smaller at overview zooms, bigger close up. */
 const zoomScale = (zoom: number) => Math.min(1.6, Math.max(0.35, (zoom - 11) / 4))
 
@@ -46,8 +58,11 @@ export const Signals: DeckLayerFactory = (ctx) => {
       getIcon: () => 'glow',
       getPosition: pos,
       sizeUnits: 'pixels',
-      getSize: (d) => (22 + 90 * ctx.pulse(d.id)) * s,
-      getColor: (d) => [...phaseRgb(d.phase), (70 + 185 * ctx.pulse(d.id)) * keep],
+      getSize: (d) => (KIND_STYLE[d.kind].glow + KIND_STYLE[d.kind].flare * ctx.pulse(d.id)) * s,
+      getColor: (d) => {
+        const a = KIND_STYLE[d.kind].alpha
+        return [...phaseRgb(d.phase), (a + (255 - a) * ctx.pulse(d.id)) * keep]
+      },
       billboard: true,
       parameters: ADDITIVE,
       updateTriggers: { getSize: ctx.frame, getColor: ctx.frame },
@@ -57,7 +72,7 @@ export const Signals: DeckLayerFactory = (ctx) => {
       data: ctx.signals,
       getPosition: pos,
       radiusUnits: 'pixels',
-      getRadius: (d) => (2.5 + 2 * ctx.pulse(d.id)) * s,
+      getRadius: (d) => (KIND_STYLE[d.kind].core + 2 * ctx.pulse(d.id)) * s,
       getFillColor: (d) => [...phaseRgb(d.phase), 240 * keep],
       updateTriggers: { getRadius: ctx.frame, getFillColor: [ctx.phaseVersion, keep] },
     }),

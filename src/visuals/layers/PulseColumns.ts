@@ -7,7 +7,8 @@ import { ADDITIVE, phaseRgb, type DeckLayerFactory } from '../map/deck'
  * Only visible when the map is tilted (right-drag or ctrl-drag).
  */
 export const PulseColumns: DeckLayerFactory = (ctx) => {
-  const pulsing = ctx.signals.filter((d) => ctx.pulse(d.id) > 0.02)
+  // Bikes ripple (PulseRings) and pedestrians sparkle (PulseSparkles) instead.
+  const pulsing = ctx.signals.filter((d) => (d.kind === 'car' || d.kind === 'other') && ctx.pulse(d.id) > 0.02)
   if (!pulsing.length) return null
 
   return new ColumnLayer<TrafficSignal>({
