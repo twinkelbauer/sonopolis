@@ -9,8 +9,8 @@ import { getTrafficSignals, onPhaseChange, onSignalsChanged, type Phase, type Tr
  * cool white one way, magenta tail lights the other. Drawn with three.js as a MapLibre
  * custom layer (shares the map's WebGL context and camera), below the labels.
  *
- * Density and speed per street come from the nearest car counting station (core/cars):
- * busy streets are packed and slower, quiet ones sparse and fast.
+ * Density and speed per street come from the road class (motorway → residential, CLASS_LOAD) plus the
+ * nearest car counting station (core/cars): busy streets are packed and slower, quiet ones sparse and fast.
  *
  * Cars stop at red lights: each road end is matched to the nearest car traffic light, and a
  * small texture holds every light's last red/green switch time, which the shader reads.
@@ -139,7 +139,7 @@ const FRAG = /* glsl */ `
   vec2 lane(float dir) {
     LANE = dir;
     float u = dir * vDist;
-    S = mix(70.0, 22.0, vLoad);
+    S = mix(140.0, 20.0, vLoad); // car spacing in m: side streets sparse, main roads packed
     V = mix(15.0, 6.0, vLoad) * (0.85 + 0.3 * vSeed);
     HAS = dir > 0.0 ? vStop.y > 0.5 : vStop.w > 0.5;
     S0 = dir > 0.0 ? vStop.x : -vStop.z;
@@ -199,8 +199,31 @@ const fadeOf = (zoom: number) => {
 
 const ROAD_WIDTH: Record<string, number> = { highway: 1.5, major_road: 1.0, minor_road: 0.6 }
 const MAX_SEGMENTS = 90_000
-/** Load on streets with no counting station nearby. */
-const BASE_LOAD = 0.12
+/**
+ * Base load by road class (basemap `kind_detail`), so big roads carry many cars and side streets few.
+ * Counting stations add on top. Around Wandsbek the tiles hold mostly residential (~60%), then
+ * tertiary, secondary and primary roads, and the odd motorway.
+ */
+const CLASS_LOAD: Record<string, number> = {
+  motorway: 0.75,
+  trunk: 0.65,
+  primary: 0.5,
+  secondary: 0.35,
+  tertiary: 0.22,
+  motorway_link: 0.45,
+  trunk_link: 0.4,
+  primary_link: 0.3,
+  secondary_link: 0.22,
+  tertiary_link: 0.15,
+  unclassified: 0.07,
+  residential: 0.05,
+}
+/** Fallback by `kind` when `kind_detail` is unknown. */
+const KIND_LOAD: Record<string, number> = { highway: 0.65, major_road: 0.3, minor_road: 0.05 }
+/** Counting stations sit on main roads; on minor roads their count only partly applies. */
+const MINOR_STATION_SHARE = 0.3
+/** Per-street variation of the load, ± this share, so streets of one class don't look identical. */
+const LOAD_JITTER = 0.2
 /** How far a station's count reaches along the streets, meters. */
 const STATION_REACH = 350
 
@@ -287,7 +310,7 @@ function hashSeed(s: string): number {
   return ((h >>> 0) % 1000) / 1000
 }
 
-/** Grid lookup: load (0..1) at a point from nearby car counting stations. */
+/** Grid lookup: station load (0..1) at a point from nearby car counting stations, 0 with none nearby. */
 function makeLoadLookup(cars: CarCounter[]) {
   const cell = 0.01 // ~700 m in lon, ~1.1 km in lat; enough for a 350 m reach
   const grid = new Map<string, CarCounter[]>()
@@ -310,7 +333,7 @@ function makeLoadLookup(cars: CarCounter[]) {
           const w = Math.exp(-(dx * dx + dy * dy) / (2 * STATION_REACH * STATION_REACH))
           best = Math.max(best, carLoad(c.count) * w)
         }
-    return BASE_LOAD + (1 - BASE_LOAD) * best
+    return best
   }
 }
 
@@ -427,8 +450,10 @@ export function createTrafficFlowLayer(settings: TrafficFlowSettings): CustomLay
       for (const line of lines) {
         if (line.length < 2) continue
         const mid = line[line.length >> 1]
-        const l = loadAt(mid[0], mid[1])
         const sd = hashSeed(`${f.id ?? ''}:${line[0][0].toFixed(5)},${line[0][1].toFixed(5)}`)
+        const base = CLASS_LOAD[p.kind_detail] ?? KIND_LOAD[p.kind] ?? 0.1
+        const station = loadAt(mid[0], mid[1]) * (p.kind === 'minor_road' ? MINOR_STATION_SHARE : 1)
+        const l = Math.min(1, (base + (1 - base) * station) * (1 - LOAD_JITTER + 2 * LOAD_JITTER * sd))
         const cum = [0]
         for (let i = 1; i < line.length; i++) {
           const dx = (line[i][0] - line[i - 1][0]) * kx
