@@ -10,3 +10,16 @@ The only shared code. Change it in small commits and tell the team.
   - `useSignal(name)`: React hook for UI
 
 Rule: `audio/`, `visuals/` and `ui/` never import from `data/`. Everything goes through the bus.
+
+## Traffic lights (event-based)
+
+- `traffic.ts`: one entry per traffic light plus phase-change events.
+  - `setTrafficSignals(list)`: data registers the known lights (id, lon/lat, kind, last phase)
+  - `emitPhaseChange({ id, phase, prev, ts })`: data publishes each change (live, mock or replay, same call)
+  - `onPhaseChange(cb)`: audio and visuals react to changes
+  - `getTrafficSignals()`, `getSignalById(id)`, `onSignalsChanged(cb)`
+  - Raw TLD state values are decoded to `Phase` before they reach this bus.
+- `viewport.ts`: what the map shows, written by visuals.
+  - `viewport.getState()` / `viewport.subscribe(fn)` outside React, `useViewport(selector)` in React
+  - `visibleIds`: lights on screen (data subscribes to these), `audible`: zoomed in enough and at most `MAX_AUDIBLE` visible
+  - `screenPosition(lon, lat)`: normalized -1..1 screen position (for pan and distance-to-center volume)
