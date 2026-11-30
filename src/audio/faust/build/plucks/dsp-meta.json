@@ -1,0 +1,845 @@
+{
+    "name": "sonoplucks",
+    "filename": "plucks",
+    "version": "2.95.5",
+    "compile_options": "-lang wasm-i -fpga-mem-th 4 -ct 1 -es 1 -mcd 16 -mdd 1024 -mdy 33 -single -ftz 2",
+    "library_list": [
+        "/usr/share/faust/stdfaust.lib",
+        "/usr/share/faust/noises.lib",
+        "/usr/share/faust/envelopes.lib",
+        "/usr/share/faust/maths.lib",
+        "/usr/share/faust/platform.lib",
+        "/usr/share/faust/delays.lib",
+        "/usr/share/faust/filters.lib",
+        "/usr/share/faust/spats.lib",
+        "/usr/share/faust/oscillators.lib",
+        "/usr/share/faust/basics.lib",
+        "/usr/share/faust/signals.lib",
+        "/usr/share/faust/routes.lib"
+    ],
+    "include_pathnames": [
+        "/faust/user/inc0",
+        "/share/faust",
+        "/share/faust",
+        "/usr/local/share/faust",
+        "/usr/share/faust",
+        "."
+    ],
+    "size": 459848,
+    "inputs": 0,
+    "outputs": 2,
+    "meta": [
+        {
+            "author": "sonopolis"
+        },
+        {
+            "basics.lib/name": "Faust Basic Element Library"
+        },
+        {
+            "basics.lib/version": "1.23.10"
+        },
+        {
+            "compile_options": "-lang wasm-i -fpga-mem-th 4 -ct 1 -es 1 -mcd 16 -mdd 1024 -mdy 33 -single -ftz 2"
+        },
+        {
+            "delays.lib/name": "Faust Delay Library"
+        },
+        {
+            "delays.lib/version": "1.3.4"
+        },
+        {
+            "envelopes.lib/adsre:author": "Julius O. Smith III"
+        },
+        {
+            "envelopes.lib/adsre:licence": "LicenseRef-STK-4.3"
+        },
+        {
+            "envelopes.lib/ar:author": "Yann Orlarey, Stéphane Letz"
+        },
+        {
+            "envelopes.lib/author": "GRAME"
+        },
+        {
+            "envelopes.lib/copyright": "GRAME"
+        },
+        {
+            "envelopes.lib/license": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception"
+        },
+        {
+            "envelopes.lib/name": "Faust Envelope Library"
+        },
+        {
+            "envelopes.lib/version": "1.3.5"
+        },
+        {
+            "filename": "plucks"
+        },
+        {
+            "filters.lib/_tanhalf:author": "Julius O. Smith III"
+        },
+        {
+            "filters.lib/_tanhalf:license": "MIT"
+        },
+        {
+            "filters.lib/highpass:author": "Julius O. Smith III"
+        },
+        {
+            "filters.lib/highpass:copyright": "Copyright (C) 2003-2019 by Julius O. Smith III <jos@ccrma.stanford.edu>"
+        },
+        {
+            "filters.lib/highpass:license": "LicenseRef-STK-4.3"
+        },
+        {
+            "filters.lib/lowpass0_highpass1:author": "Julius O. Smith III"
+        },
+        {
+            "filters.lib/lowpass0_highpass1:copyright": "Copyright (C) 2003-2019 by Julius O. Smith III <jos@ccrma.stanford.edu>"
+        },
+        {
+            "filters.lib/lowpass0_highpass1:license": "LicenseRef-STK-4.3"
+        },
+        {
+            "filters.lib/lowpass:author": "Julius O. Smith III"
+        },
+        {
+            "filters.lib/lowpass:copyright": "Copyright (C) 2003-2019 by Julius O. Smith III <jos@ccrma.stanford.edu>"
+        },
+        {
+            "filters.lib/lowpass:license": "LicenseRef-STK-4.3"
+        },
+        {
+            "filters.lib/name": "Faust Filters Library"
+        },
+        {
+            "filters.lib/svf:author": "Oleg Nesterov"
+        },
+        {
+            "filters.lib/svf:copyright": "Copyright (C) 2020 Oleg Nesterov <oleg@redhat.com>"
+        },
+        {
+            "filters.lib/svf:license": "LicenseRef-STK-4.3"
+        },
+        {
+            "filters.lib/tf1s:author": "Julius O. Smith III"
+        },
+        {
+            "filters.lib/tf1s:copyright": "Copyright (C) 2003-2019 by Julius O. Smith III <jos@ccrma.stanford.edu>"
+        },
+        {
+            "filters.lib/tf1s:license": "LicenseRef-STK-4.3"
+        },
+        {
+            "filters.lib/version": "1.13.7"
+        },
+        {
+            "maths.lib/author": "GRAME"
+        },
+        {
+            "maths.lib/copyright": "GRAME"
+        },
+        {
+            "maths.lib/license": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception"
+        },
+        {
+            "maths.lib/name": "Faust Math Library"
+        },
+        {
+            "maths.lib/version": "2.9.6"
+        },
+        {
+            "name": "sonoplucks"
+        },
+        {
+            "noises.lib/name": "Faust Noise Generator Library"
+        },
+        {
+            "noises.lib/version": "1.9.3"
+        },
+        {
+            "oscillators.lib/name": "Faust Oscillator Library"
+        },
+        {
+            "oscillators.lib/version": "1.9.6"
+        },
+        {
+            "platform.lib/name": "Generic Platform Library"
+        },
+        {
+            "platform.lib/version": "1.3.2"
+        },
+        {
+            "routes.lib/name": "Faust Signal Routing Library"
+        },
+        {
+            "routes.lib/version": "1.4.1"
+        },
+        {
+            "signals.lib/name": "Faust Routing Library"
+        },
+        {
+            "signals.lib/version": "1.8.3"
+        },
+        {
+            "spats.lib/name": "Faust Spatialization Library"
+        },
+        {
+            "spats.lib/version": "1.3.3"
+        }
+    ],
+    "ui": [
+        {
+            "type": "vgroup",
+            "label": "sonoplucks",
+            "items": [
+                {
+                    "type": "hslider",
+                    "label": "b0/freq",
+                    "varname": "fHslider20",
+                    "shortname": "b0_freq",
+                    "address": "/sonoplucks/b0_freq",
+                    "index": 459056,
+                    "init": 440,
+                    "min": 20,
+                    "max": 8000,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "b0/gain",
+                    "varname": "fHslider18",
+                    "shortname": "b0_gain",
+                    "address": "/sonoplucks/b0_gain",
+                    "index": 459044,
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "button",
+                    "label": "b0/gate",
+                    "varname": "fButton6",
+                    "shortname": "b0_gate",
+                    "address": "/sonoplucks/b0_gate",
+                    "index": 459080
+                },
+                {
+                    "type": "hslider",
+                    "label": "b0/pan",
+                    "varname": "fHslider19",
+                    "shortname": "b0_pan",
+                    "address": "/sonoplucks/b0_pan",
+                    "index": 459048,
+                    "init": 0.5,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "b1/freq",
+                    "varname": "fHslider24",
+                    "shortname": "b1_freq",
+                    "address": "/sonoplucks/b1_freq",
+                    "index": 459156,
+                    "init": 440,
+                    "min": 20,
+                    "max": 8000,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "b1/gain",
+                    "varname": "fHslider22",
+                    "shortname": "b1_gain",
+                    "address": "/sonoplucks/b1_gain",
+                    "index": 459148,
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "button",
+                    "label": "b1/gate",
+                    "varname": "fButton7",
+                    "shortname": "b1_gate",
+                    "address": "/sonoplucks/b1_gate",
+                    "index": 459176
+                },
+                {
+                    "type": "hslider",
+                    "label": "b1/pan",
+                    "varname": "fHslider23",
+                    "shortname": "b1_pan",
+                    "address": "/sonoplucks/b1_pan",
+                    "index": 459152,
+                    "init": 0.5,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "b2/freq",
+                    "varname": "fHslider27",
+                    "shortname": "b2_freq",
+                    "address": "/sonoplucks/b2_freq",
+                    "index": 459244,
+                    "init": 440,
+                    "min": 20,
+                    "max": 8000,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "b2/gain",
+                    "varname": "fHslider25",
+                    "shortname": "b2_gain",
+                    "address": "/sonoplucks/b2_gain",
+                    "index": 459236,
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "button",
+                    "label": "b2/gate",
+                    "varname": "fButton8",
+                    "shortname": "b2_gate",
+                    "address": "/sonoplucks/b2_gate",
+                    "index": 459264
+                },
+                {
+                    "type": "hslider",
+                    "label": "b2/pan",
+                    "varname": "fHslider26",
+                    "shortname": "b2_pan",
+                    "address": "/sonoplucks/b2_pan",
+                    "index": 459240,
+                    "init": 0.5,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "b3/freq",
+                    "varname": "fHslider30",
+                    "shortname": "b3_freq",
+                    "address": "/sonoplucks/b3_freq",
+                    "index": 459332,
+                    "init": 440,
+                    "min": 20,
+                    "max": 8000,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "b3/gain",
+                    "varname": "fHslider28",
+                    "shortname": "b3_gain",
+                    "address": "/sonoplucks/b3_gain",
+                    "index": 459324,
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "button",
+                    "label": "b3/gate",
+                    "varname": "fButton9",
+                    "shortname": "b3_gate",
+                    "address": "/sonoplucks/b3_gate",
+                    "index": 459352
+                },
+                {
+                    "type": "hslider",
+                    "label": "b3/pan",
+                    "varname": "fHslider29",
+                    "shortname": "b3_pan",
+                    "address": "/sonoplucks/b3_pan",
+                    "index": 459328,
+                    "init": 0.5,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "c0/freq",
+                    "varname": "fHslider2",
+                    "shortname": "c0_freq",
+                    "address": "/sonoplucks/c0_freq",
+                    "index": 262180,
+                    "init": 110,
+                    "min": 20,
+                    "max": 2000,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "c0/gain",
+                    "varname": "fHslider0",
+                    "shortname": "c0_gain",
+                    "address": "/sonoplucks/c0_gain",
+                    "index": 262144,
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "button",
+                    "label": "c0/gate",
+                    "varname": "fButton0",
+                    "shortname": "c0_gate",
+                    "address": "/sonoplucks/c0_gate",
+                    "index": 262212
+                },
+                {
+                    "type": "hslider",
+                    "label": "c0/pan",
+                    "varname": "fHslider1",
+                    "shortname": "c0_pan",
+                    "address": "/sonoplucks/c0_pan",
+                    "index": 262148,
+                    "init": 0.5,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "c1/freq",
+                    "varname": "fHslider5",
+                    "shortname": "c1_freq",
+                    "address": "/sonoplucks/c1_freq",
+                    "index": 295012,
+                    "init": 110,
+                    "min": 20,
+                    "max": 2000,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "c1/gain",
+                    "varname": "fHslider3",
+                    "shortname": "c1_gain",
+                    "address": "/sonoplucks/c1_gain",
+                    "index": 295004,
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "button",
+                    "label": "c1/gate",
+                    "varname": "fButton1",
+                    "shortname": "c1_gate",
+                    "address": "/sonoplucks/c1_gate",
+                    "index": 295024
+                },
+                {
+                    "type": "hslider",
+                    "label": "c1/pan",
+                    "varname": "fHslider4",
+                    "shortname": "c1_pan",
+                    "address": "/sonoplucks/c1_pan",
+                    "index": 295008,
+                    "init": 0.5,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "c2/freq",
+                    "varname": "fHslider8",
+                    "shortname": "c2_freq",
+                    "address": "/sonoplucks/c2_freq",
+                    "index": 327820,
+                    "init": 110,
+                    "min": 20,
+                    "max": 2000,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "c2/gain",
+                    "varname": "fHslider6",
+                    "shortname": "c2_gain",
+                    "address": "/sonoplucks/c2_gain",
+                    "index": 327812,
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "button",
+                    "label": "c2/gate",
+                    "varname": "fButton2",
+                    "shortname": "c2_gate",
+                    "address": "/sonoplucks/c2_gate",
+                    "index": 327832
+                },
+                {
+                    "type": "hslider",
+                    "label": "c2/pan",
+                    "varname": "fHslider7",
+                    "shortname": "c2_pan",
+                    "address": "/sonoplucks/c2_pan",
+                    "index": 327816,
+                    "init": 0.5,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "c3/freq",
+                    "varname": "fHslider11",
+                    "shortname": "c3_freq",
+                    "address": "/sonoplucks/c3_freq",
+                    "index": 360628,
+                    "init": 110,
+                    "min": 20,
+                    "max": 2000,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "c3/gain",
+                    "varname": "fHslider9",
+                    "shortname": "c3_gain",
+                    "address": "/sonoplucks/c3_gain",
+                    "index": 360620,
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "button",
+                    "label": "c3/gate",
+                    "varname": "fButton3",
+                    "shortname": "c3_gate",
+                    "address": "/sonoplucks/c3_gate",
+                    "index": 360640
+                },
+                {
+                    "type": "hslider",
+                    "label": "c3/pan",
+                    "varname": "fHslider10",
+                    "shortname": "c3_pan",
+                    "address": "/sonoplucks/c3_pan",
+                    "index": 360624,
+                    "init": 0.5,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "c4/freq",
+                    "varname": "fHslider14",
+                    "shortname": "c4_freq",
+                    "address": "/sonoplucks/c4_freq",
+                    "index": 393436,
+                    "init": 110,
+                    "min": 20,
+                    "max": 2000,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "c4/gain",
+                    "varname": "fHslider12",
+                    "shortname": "c4_gain",
+                    "address": "/sonoplucks/c4_gain",
+                    "index": 393428,
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "button",
+                    "label": "c4/gate",
+                    "varname": "fButton4",
+                    "shortname": "c4_gate",
+                    "address": "/sonoplucks/c4_gate",
+                    "index": 393448
+                },
+                {
+                    "type": "hslider",
+                    "label": "c4/pan",
+                    "varname": "fHslider13",
+                    "shortname": "c4_pan",
+                    "address": "/sonoplucks/c4_pan",
+                    "index": 393432,
+                    "init": 0.5,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "c5/freq",
+                    "varname": "fHslider17",
+                    "shortname": "c5_freq",
+                    "address": "/sonoplucks/c5_freq",
+                    "index": 426244,
+                    "init": 110,
+                    "min": 20,
+                    "max": 2000,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "c5/gain",
+                    "varname": "fHslider15",
+                    "shortname": "c5_gain",
+                    "address": "/sonoplucks/c5_gain",
+                    "index": 426236,
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "button",
+                    "label": "c5/gate",
+                    "varname": "fButton5",
+                    "shortname": "c5_gate",
+                    "address": "/sonoplucks/c5_gate",
+                    "index": 426256
+                },
+                {
+                    "type": "hslider",
+                    "label": "c5/pan",
+                    "varname": "fHslider16",
+                    "shortname": "c5_pan",
+                    "address": "/sonoplucks/c5_pan",
+                    "index": 426240,
+                    "init": 0.5,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "h0/freq",
+                    "varname": "fHslider33",
+                    "shortname": "h0_freq",
+                    "address": "/sonoplucks/h0_freq",
+                    "index": 459420,
+                    "init": 880,
+                    "min": 20,
+                    "max": 12000,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "h0/gain",
+                    "varname": "fHslider31",
+                    "shortname": "h0_gain",
+                    "address": "/sonoplucks/h0_gain",
+                    "index": 459412,
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "button",
+                    "label": "h0/gate",
+                    "varname": "fButton10",
+                    "shortname": "h0_gate",
+                    "address": "/sonoplucks/h0_gate",
+                    "index": 459444
+                },
+                {
+                    "type": "hslider",
+                    "label": "h0/pan",
+                    "varname": "fHslider32",
+                    "shortname": "h0_pan",
+                    "address": "/sonoplucks/h0_pan",
+                    "index": 459416,
+                    "init": 0.5,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "h1/freq",
+                    "varname": "fHslider36",
+                    "shortname": "h1_freq",
+                    "address": "/sonoplucks/h1_freq",
+                    "index": 459512,
+                    "init": 880,
+                    "min": 20,
+                    "max": 12000,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "h1/gain",
+                    "varname": "fHslider34",
+                    "shortname": "h1_gain",
+                    "address": "/sonoplucks/h1_gain",
+                    "index": 459504,
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "button",
+                    "label": "h1/gate",
+                    "varname": "fButton11",
+                    "shortname": "h1_gate",
+                    "address": "/sonoplucks/h1_gate",
+                    "index": 459532
+                },
+                {
+                    "type": "hslider",
+                    "label": "h1/pan",
+                    "varname": "fHslider35",
+                    "shortname": "h1_pan",
+                    "address": "/sonoplucks/h1_pan",
+                    "index": 459508,
+                    "init": 0.5,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "h2/freq",
+                    "varname": "fHslider39",
+                    "shortname": "h2_freq",
+                    "address": "/sonoplucks/h2_freq",
+                    "index": 459600,
+                    "init": 880,
+                    "min": 20,
+                    "max": 12000,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "h2/gain",
+                    "varname": "fHslider37",
+                    "shortname": "h2_gain",
+                    "address": "/sonoplucks/h2_gain",
+                    "index": 459592,
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "button",
+                    "label": "h2/gate",
+                    "varname": "fButton12",
+                    "shortname": "h2_gate",
+                    "address": "/sonoplucks/h2_gate",
+                    "index": 459620
+                },
+                {
+                    "type": "hslider",
+                    "label": "h2/pan",
+                    "varname": "fHslider38",
+                    "shortname": "h2_pan",
+                    "address": "/sonoplucks/h2_pan",
+                    "index": 459596,
+                    "init": 0.5,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "h3/freq",
+                    "varname": "fHslider42",
+                    "shortname": "h3_freq",
+                    "address": "/sonoplucks/h3_freq",
+                    "index": 459688,
+                    "init": 880,
+                    "min": 20,
+                    "max": 12000,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "h3/gain",
+                    "varname": "fHslider40",
+                    "shortname": "h3_gain",
+                    "address": "/sonoplucks/h3_gain",
+                    "index": 459680,
+                    "init": 0,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "button",
+                    "label": "h3/gate",
+                    "varname": "fButton13",
+                    "shortname": "h3_gate",
+                    "address": "/sonoplucks/h3_gate",
+                    "index": 459708
+                },
+                {
+                    "type": "hslider",
+                    "label": "h3/pan",
+                    "varname": "fHslider41",
+                    "shortname": "h3_pan",
+                    "address": "/sonoplucks/h3_pan",
+                    "index": 459684,
+                    "init": 0.5,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "hslider",
+                    "label": "length",
+                    "varname": "fHslider21",
+                    "shortname": "length",
+                    "address": "/sonoplucks/length",
+                    "index": 459112,
+                    "init": 1,
+                    "min": 0.3,
+                    "max": 3,
+                    "step": 0.01
+                },
+                {
+                    "type": "hslider",
+                    "label": "tick",
+                    "varname": "fHslider43",
+                    "shortname": "tick",
+                    "address": "/sonoplucks/tick",
+                    "index": 459768,
+                    "init": 0.03,
+                    "min": 0,
+                    "max": 1,
+                    "step": 0.001
+                },
+                {
+                    "type": "button",
+                    "label": "tick/gate",
+                    "varname": "fButton14",
+                    "shortname": "tick_gate",
+                    "address": "/sonoplucks/tick_gate",
+                    "index": 459772
+                }
+            ]
+        }
+    ]
+}

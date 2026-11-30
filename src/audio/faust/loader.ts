@@ -17,6 +17,10 @@ const ASSETS = {
     wasm: new URL('./build/bass/dsp-module.wasm', import.meta.url),
     meta: new URL('./build/bass/dsp-meta.json', import.meta.url),
   },
+  plucks: {
+    wasm: new URL('./build/plucks/dsp-module.wasm', import.meta.url),
+    meta: new URL('./build/plucks/dsp-meta.json', import.meta.url),
+  },
 }
 
 export interface FaustInstrument {

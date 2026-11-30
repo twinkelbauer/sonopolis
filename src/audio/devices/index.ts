@@ -6,6 +6,7 @@ import { chorus } from './chorus'
 import { crusher } from './crusher'
 import { districtDrone } from './districtDrone'
 import { kindPlucks } from './kindPlucks'
+import { kindPlucksFaust } from './kindPlucksFaust'
 import { delay } from './delay'
 import { drumKit } from './drumKit'
 import { filter } from './filter'
@@ -47,6 +48,7 @@ export const DEVICES: DeviceDef[] = [
   bowls,
   tapeLoops,
   kindPlucks,
+  kindPlucksFaust,
   districtDrone,
   // effects
   filter,
