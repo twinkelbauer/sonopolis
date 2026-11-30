@@ -1,4 +1,5 @@
 import * as Tone from 'tone'
+import { chordTones, harmony } from '../harmony'
 import { WAVES, db, hz, int, sec } from './format'
 import type { DeviceDef, ParamValue } from './types'
 
@@ -22,7 +23,11 @@ const SPREADS = ['close', 'open', 'wide'] as const
 /** MIDI notes of the voiced chord. */
 function voice(v: Record<string, ParamValue>): number[] {
   const root = 12 * ((v.octave as number) + 1) + ROOTS.indexOf(v.root as (typeof ROOTS)[number])
-  let notes = CHORDS[v.chord as string].map((i) => root + i)
+  // follow: the shared harmony's chord (around D4), moved to this device's octave
+  let notes =
+    v.harmony === 'follow'
+      ? chordTones().map((n) => n + 12 * ((v.octave as number) - 4))
+      : CHORDS[v.chord as string].map((i) => root + i)
   // inversion k: move the k lowest notes up an octave
   const inv = Math.round(v.inversion as number) % notes.length
   notes = [...notes.slice(inv), ...notes.slice(0, inv).map((n) => n + 12)]
@@ -38,6 +43,7 @@ export const voicing: DeviceDef = {
   description: 'Sustained chord pad with chord type, inversion and spread',
   kind: 'source',
   params: [
+    { type: 'select', key: 'harmony', label: 'Harmony', options: ['follow', 'manual'], default: 'follow' },
     { type: 'select', key: 'root', label: 'Root', options: ROOTS, default: 'D' },
     { type: 'knob', key: 'octave', label: 'Octave', min: 1, max: 5, default: 3, format: int },
     { type: 'select', key: 'chord', label: 'Chord', options: Object.keys(CHORDS), default: 'min9' },
@@ -85,6 +91,9 @@ export const voicing: DeviceDef = {
     }
 
     apply()
+    const unsubHarmony = harmony.subscribe(() => {
+      if (v.harmony === 'follow') apply()
+    })
 
     return {
       output: out,
@@ -93,6 +102,7 @@ export const voicing: DeviceDef = {
         apply()
       },
       dispose() {
+        unsubHarmony()
         synth.releaseAll()
         ;[synth, filter, out].forEach((node) => node.dispose())
       },

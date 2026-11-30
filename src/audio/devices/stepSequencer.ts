@@ -1,5 +1,6 @@
 import * as Tone from 'tone'
 import { clock, onStep } from '../clock'
+import { ROOT, pentatonic } from '../harmony'
 import { getSignal } from '../../core/signalBus'
 import { SIGNAL_NAMES, type SignalName } from '../../core/signals'
 import type { DeviceDef, ParamValue } from './types'
@@ -50,6 +51,7 @@ export const stepSequencer: DeviceDef = {
   kind: 'source',
   params: [
     { type: 'steps', key: 'pattern', label: 'Steps', default: 'x...x...x...x...' },
+    { type: 'select', key: 'harmony', label: 'Harmony', options: ['follow', 'manual'], default: 'follow' },
     { type: 'select', key: 'sound', label: 'Sound', options: SOUNDS, default: 'pluck' },
     { type: 'select', key: 'mode', label: 'Notes', options: MODES, default: 'up' },
     { type: 'select', key: 'rate', label: 'Rate', options: RATES, default: '16n' },
@@ -81,14 +83,18 @@ export const stepSequencer: DeviceDef = {
 
     function pitch(): Tone.Unit.Frequency {
       if (v.sound === 'hat') return 300
-      const root = Math.round(n('note'))
+      // follow: walk the shared harmony's pentatonic over two octaves; the Root knob only picks the octave
+      const follow = v.harmony === 'follow'
+      const p = pentatonic()
+      const scale = follow ? [...p, ...p.map((x) => x + 12)] : SCALE
+      const root = follow ? ROOT + 12 * Math.round((n('note') - ROOT) / 12) : Math.round(n('note'))
       const mode = v.mode
       const i =
-        mode === 'up' ? hits % SCALE.length
-        : mode === 'down' ? SCALE.length - 1 - (hits % SCALE.length)
-        : mode === 'random' ? Math.floor(Math.random() * SCALE.length)
+        mode === 'up' ? hits % scale.length
+        : mode === 'down' ? scale.length - 1 - (hits % scale.length)
+        : mode === 'random' ? Math.floor(Math.random() * scale.length)
         : 0
-      return Tone.Frequency(root + SCALE[i], 'midi').toFrequency()
+      return Tone.Frequency(root + scale[i], 'midi').toFrequency()
     }
 
     applyEnvelope()
