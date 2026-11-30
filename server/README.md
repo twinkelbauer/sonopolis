@@ -7,6 +7,10 @@ cd server && go run .          # listens on :8080 (override with PORT=...)
 curl 'localhost:8080/points?label=traffic%20lights&bbox=9.98,53.54,10.01,53.56&limit=1000'
 ```
 
+## Adding a source
+
+Add an entry to `sources` in [`sources.go`](sources.go); every entry starts automatically with the server. `Load` runs at startup and every `Every`; `Stream` (optional) starts a live feed (e.g. MQTT). Write points with `store.Upsert` / `store.SetValue`, using your own `label` and id prefix. For SensorThings APIs reuse `fetchAll` and `Location.centroid()` from `sensorthings.go`.
+
 ## Labels
 
 | label | source | one point per | `value` | `updatedAt` |

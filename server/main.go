@@ -14,29 +14,16 @@ import (
 func main() {
 	addr := ":" + envOr("PORT", "8080")
 	s := NewStore()
+	hub := NewHub(s) // before ingesters start, so no change goes unbroadcast
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	// Traffic lights: register geometry, then stream live states. Reload geometry hourly for new lights.
-	go func() {
-		for {
-			if err := loadTrafficLights(ctx, s); err != nil {
-				log.Printf("[lights] load: %v", err)
-			}
-			select {
-			case <-ctx.Done():
-				return
-			case <-time.After(time.Hour):
-			}
-		}
-	}()
-	mq := streamTrafficLights(s)
-	defer mq.Disconnect(250)
+	// All data sources (see sources.go) start automatically.
+	stopSources := startSources(ctx, s)
+	defer stopSources()
 
-	go pollCars(ctx, s)
-
-	srv := &http.Server{Addr: addr, Handler: routes(s)}
+	srv := &http.Server{Addr: addr, Handler: routes(s, hub)}
 	go func() {
 		<-ctx.Done()
 		shutdown, cancel := context.WithTimeout(context.Background(), 3*time.Second)

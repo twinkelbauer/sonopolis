@@ -18,19 +18,6 @@ const (
 	carsEvery = 5 * time.Minute
 )
 
-func pollCars(ctx context.Context, s *Store) {
-	for {
-		if err := loadCars(ctx, s); err != nil {
-			log.Printf("[cars] %v", err)
-		}
-		select {
-		case <-ctx.Done():
-			return
-		case <-time.After(carsEvery):
-		}
-	}
-}
-
 func loadCars(ctx context.Context, s *Store) error {
 	q := url.Values{
 		"$top":    {"200"},
