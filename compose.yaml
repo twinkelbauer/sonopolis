@@ -1,0 +1,22 @@
+# Rootless-friendly: no privileged ports, no extra capabilities, container runs as non-root.
+# Start with: docker compose up --build   (or: podman compose up --build)
+services:
+  app:
+    build: .
+    image: sonopolis-dev
+    user: node
+    ports:
+      - "5173:5173"
+    environment:
+      # File events don't reliably cross the VM boundary on macOS; poll instead.
+      CHOKIDAR_USEPOLLING: "true"
+    volumes:
+      # Read-only source mounts for hot reload; node_modules stays inside the image.
+      - ./src:/app/src:ro
+      - ./index.html:/app/index.html:ro
+      - ./vite.config.ts:/app/vite.config.ts:ro
+      - ./tsconfig.json:/app/tsconfig.json:ro
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
