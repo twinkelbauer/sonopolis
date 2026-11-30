@@ -4,6 +4,8 @@ import { choir } from './choir'
 import { autoPan } from './autoPan'
 import { chorus } from './chorus'
 import { crusher } from './crusher'
+import { districtDrone } from './districtDrone'
+import { kindPlucks } from './kindPlucks'
 import { delay } from './delay'
 import { drumKit } from './drumKit'
 import { filter } from './filter'
@@ -40,6 +42,8 @@ export const DEVICES: DeviceDef[] = [
   choir,
   bowls,
   tapeLoops,
+  kindPlucks,
+  districtDrone,
   // effects
   filter,
   amp,
