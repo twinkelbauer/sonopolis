@@ -237,12 +237,56 @@ function drawSpectrum(ctx: Ctx, taps: Taps) {
   label(ctx, 'Spectrum')
 }
 
+/** Scrolling history of a modulator value, newest on the right. */
+function drawSignal(ctx: Ctx, hist: number[]) {
+  const top = 12
+  const y = (v: number) => H - 2 - v * (H - top - 2)
+  ctx.strokeStyle = GRID
+  ctx.setLineDash([2, 3])
+  ctx.strokeRect(0.5, top + 0.5, W - 1, H - top - 2)
+  ctx.setLineDash([])
+  if (!hist.length) return
+  ctx.beginPath()
+  hist.forEach((v, i) => {
+    const x = W - hist.length + i
+    i === 0 ? ctx.moveTo(x, y(v)) : ctx.lineTo(x, y(v))
+  })
+  ctx.strokeStyle = AMBER
+  ctx.lineWidth = 1.5
+  ctx.stroke()
+  ctx.lineTo(W, H)
+  ctx.lineTo(W - hist.length, H)
+  ctx.closePath()
+  ctx.fillStyle = '#ffb21d22'
+  ctx.fill()
+  const last = hist[hist.length - 1]
+  ctx.fillStyle = '#fff'
+  ctx.beginPath()
+  ctx.arc(W - 1.5, y(last), 2.5, 0, Math.PI * 2)
+  ctx.fill()
+  label(ctx, 'Signal', `${Math.round(last * 100)} %`)
+}
+
 /**
  * Row of live canvases for one rack device: the device's declared displays plus scope and spectrum.
  * One rAF loop drives them all so the LFO and filter displays share the same phase clock.
  */
-export function Displays({ specs = [], values, taps }: { specs?: DisplaySpec[]; values: Values; taps: Taps }) {
-  const panels: Panel[] = [...specs.map((s) => ({ ...s, kind: 'spec' as const })), { kind: 'scope' }, { kind: 'spectrum' }]
+export function Displays(props: {
+  specs?: DisplaySpec[]
+  values: Values
+  taps: Taps
+  /** false for devices without sound (modulators): no scope and spectrum */
+  audio?: boolean
+  /** Source for the 'signal' display. */
+  modValue?: () => number
+}) {
+  const { specs = [], values, taps, audio = true } = props
+  const panels: Panel[] = [
+    ...specs.map((s) => ({ ...s, kind: 'spec' as const })),
+    ...(audio ? [{ kind: 'scope' as const }, { kind: 'spectrum' as const }] : []),
+  ]
+  const modValueRef = useRef(props.modValue)
+  modValueRef.current = props.modValue
   const canvases = useRef<(HTMLCanvasElement | null)[]>([])
   const valuesRef = useRef(values)
   valuesRef.current = values
@@ -255,6 +299,8 @@ export function Displays({ specs = [], values, taps }: { specs?: DisplaySpec[]; 
     let last = performance.now()
     let phase = 0
     const gain = { v: 0.1 }
+    const hist: number[] = []
+    let sampleT = 0
 
     const frame = (now: number) => {
       const dt = Math.min(0.1, (now - last) / 1000)
@@ -263,6 +309,13 @@ export function Displays({ specs = [], values, taps }: { specs?: DisplaySpec[]; 
       const lfoSpec = panelsRef.current.find((p): p is DisplaySpecWithKind & { type: 'lfo' } => p.kind === 'spec' && p.type === 'lfo')
       if (lfoSpec) phase += (v[lfoSpec.rate] as number) * dt
       const lfo = lfoSpec ? lfoShape(v[lfoSpec.wave] as string, phase) : 0
+      // ~15 samples/s: the 128 px window shows the last ~8 s
+      sampleT += dt
+      if (modValueRef.current && sampleT >= 1 / 15) {
+        sampleT = 0
+        hist.push(modValueRef.current())
+        if (hist.length > W) hist.shift()
+      }
 
       panelsRef.current.forEach((p, i) => {
         const c = canvases.current[i]
@@ -278,6 +331,7 @@ export function Displays({ specs = [], values, taps }: { specs?: DisplaySpec[]; 
         else if (p.kind === 'spectrum') drawSpectrum(ctx, taps)
         else if (p.type === 'lfo') drawLfo(ctx, p, v, phase)
         else if (p.type === 'filter') drawFilter(ctx, p, v, lfo)
+        else if (p.type === 'signal') drawSignal(ctx, hist)
       })
       raf = requestAnimationFrame(frame)
     }

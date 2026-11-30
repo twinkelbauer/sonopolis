@@ -14,6 +14,7 @@ import { noise } from './noise'
 import { overtones } from './overtones'
 import { reverb } from './reverb'
 import { shruti } from './shruti'
+import { signal } from './signal'
 import { signalBells } from './signalBells'
 import { stepSequencer } from './stepSequencer'
 import { tapeLoops } from './tapeLoops'
@@ -46,4 +47,6 @@ export const DEVICES: DeviceDef[] = [
   phaser,
   crusher,
   autoPan,
+  // modulators
+  signal,
 ]

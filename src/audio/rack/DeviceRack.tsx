@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { DeviceDef, ParamValue } from '../devices/types'
+import { modulation, startLearn, unmap, useModulation, type Mapping } from '../modulation/mappings'
 import { Chain, type RackDevice, type RackOps } from './Chain'
 import { ClockControls } from './ClockControls'
 import { createTaps } from './Displays'
@@ -26,6 +27,14 @@ export function DeviceRack() {
   const [chains, setChains] = useState<Chains>({ [graph.trackChain(1)]: [] })
   const [activeId, setActiveId] = useState(1)
   const [view, setView] = useState<View | null>(null)
+  const learning = useModulation((s) => s.learning)
+
+  useEffect(() => {
+    if (learning === null) return
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && startLearn(null)
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [learning])
 
   const active = tracks.find((t) => t.id === activeId) ?? tracks[0]
   const activeChain = graph.trackChain(active.id)
@@ -46,6 +55,22 @@ export function DeviceRack() {
       Object.fromEntries(Object.entries(cs).map(([k, ds]) => [k, ds.map((d) => (d.uid === uid ? fn(d) : d))])),
     )
 
+  const findDevice = (uid: number) => Object.values(chains).flat().find((d) => d.uid === uid)
+
+  /** Restores the rack value of knobs that were driven by these mappings. */
+  function restore(gone: Mapping[]) {
+    gone.forEach((m) => {
+      const value = findDevice(m.targetUid)?.values[m.key]
+      if (value !== undefined) graph.getSlot(m.targetUid)?.inst.set(m.key, value)
+    })
+  }
+
+  /** Drops every mapping that touches one of these (removed) devices. */
+  function unmapDevices(uids: number[]) {
+    if (uids.includes(modulation.getState().learning ?? -1)) startLearn(null)
+    restore(unmap((m) => uids.includes(m.modUid) || uids.includes(m.targetUid)))
+  }
+
   /** Open the rack on `v`, or close it if `v` is already showing. */
   const toggleView = (v: View) => setView((cur) => (cur === v ? null : v))
 
@@ -64,6 +89,7 @@ export function DeviceRack() {
   function removeTrack(track: MixTrack) {
     if (tracks.length === 1) return
     const key = graph.trackChain(track.id)
+    unmapDevices((chains[key] ?? []).map((d) => d.uid))
     graph.disposeTrack(key)
     setChains((cs) => Object.fromEntries(Object.entries(cs).filter(([k]) => k !== key)))
     const rest = tracks.filter((t) => t.id !== track.id)
@@ -104,6 +130,7 @@ export function DeviceRack() {
     chains,
     add,
     remove(chain, uid) {
+      unmapDevices([uid])
       setChain(
         chain,
         (chains[chain] ?? []).filter((d) => d.uid !== uid),
@@ -126,10 +153,13 @@ export function DeviceRack() {
       updateDevice(uid, (d) => ({ ...d, values: { ...d.values, [key]: value } }))
       graph.getSlot(uid)?.inst.set(key, value)
     },
+    unmap(id) {
+      restore(unmap((m) => m.id === id))
+    },
   }
 
   return (
-    <div className={`rack ${view ? '' : 'rack-closed'}`}>
+    <div className={`rack ${view ? '' : 'rack-closed'} ${learning !== null ? 'rack-learning' : ''}`}>
       <div className="rack-toggles">
         <button className={`rack-toggle ${view === 'devices' ? 'active' : ''}`} onClick={() => toggleView('devices')}>
           {view === 'devices' ? '▾' : '▴'} Devices{deviceCount > 0 && ` (${deviceCount})`}
@@ -195,7 +225,7 @@ export function DeviceRack() {
       ) : (
         // keyed by track so the add menu closes when switching tabs
         <div key={activeChain} className={`rack-chain ${isSilenced(active, tracks) ? 'track-muted' : ''}`}>
-          <Chain chain={activeChain} ops={ops} kinds={['source', 'effect']} hint={`Add a device to ${active.name}`} />
+          <Chain chain={activeChain} ops={ops} kinds={['source', 'effect', 'modulator']} hint={`Add a device to ${active.name}`} />
         </div>
       )}
     </div>

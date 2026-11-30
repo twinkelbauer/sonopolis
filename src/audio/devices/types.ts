@@ -38,6 +38,8 @@ export type DisplaySpec =
       /** Animates the cutoff with the device's 'lfo' display: ±octaves × value of the `depth` param. */
       mod?: { depth: string; octaves: number; when?: { key: string; equals: string } }
     }
+  /** Scrolling history of a modulator's output (`DeviceInstance.modValue`). */
+  | { type: 'signal' }
 
 /**
  * A running device inside a track's serial chain (left → right).
@@ -51,6 +53,8 @@ export interface DeviceInstance {
   dispose(): void
   /** Optional playhead for 'steps' params (index into the pattern, -1 = none). Polled by the rack on each clock step. */
   currentStep?(): number
+  /** Modulators only: current control value 0..1. Polled by the mapping engine and the 'signal' display. */
+  modValue?(): number
 }
 
 /** A device type that shows up in the rack's "+" menu. */
@@ -58,8 +62,11 @@ export interface DeviceDef {
   id: string
   name: string
   description: string
-  /** 'source' makes sound, 'effect' processes the signal coming from the left (and must set `input`). */
-  kind: 'source' | 'effect'
+  /**
+   * 'source' makes sound, 'effect' processes the signal coming from the left (and must set `input`),
+   * 'modulator' makes no sound but a control value (`modValue`) that can be mapped onto knobs.
+   */
+  kind: 'source' | 'effect' | 'modulator'
   params: ParamSpec[]
   displays?: DisplaySpec[]
   create(values: Record<string, ParamValue>): DeviceInstance

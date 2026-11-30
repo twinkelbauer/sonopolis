@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { DEVICES } from '../devices'
 import type { DeviceDef, ParamValue } from '../devices/types'
+import { liveValue, mapKnob, setRange, startLearn, useModulation, type Mapping } from '../modulation/mappings'
 import { Displays, type Taps } from './Displays'
 import { getSlot } from './graph'
-import { Knob } from './Knob'
+import { Knob, type KnobMod } from './Knob'
+import { toNorm, type KnobSpec } from './norm'
 import { StepGrid } from './StepGrid'
 
 export interface RackDevice {
@@ -22,12 +24,15 @@ export interface RackOps {
   move(chain: string, index: number, dir: -1 | 1): void
   toggle(d: RackDevice): void
   setParam(uid: number, key: string, value: ParamValue): void
+  /** Removes a modulator mapping and restores the knob's own value. */
+  unmap(mappingId: number): void
 }
 
 type Kind = DeviceDef['kind']
 const GROUP_LABELS: Record<Kind, string> = {
   source: 'Sources',
   effect: 'Effects',
+  modulator: 'Modulators',
 }
 
 function AddMenu({ kinds, onPick }: { kinds: Kind[]; onPick: (def: DeviceDef) => void }) {
@@ -107,7 +112,13 @@ function DeviceCard(props: { d: RackDevice; chain: string; index: number; count:
           ×
         </button>
       </div>
-      <Displays specs={d.def.displays} values={d.values} taps={d.taps} />
+      <Displays
+        specs={d.def.displays}
+        values={d.values}
+        taps={d.taps}
+        audio={d.def.kind !== 'modulator'}
+        modValue={d.def.kind === 'modulator' ? () => getSlot(d.uid)?.inst.modValue?.() ?? 0 : undefined}
+      />
       {d.def.params.map(
         (p) =>
           p.type === 'steps' && (
@@ -121,11 +132,22 @@ function DeviceCard(props: { d: RackDevice; chain: string; index: number; count:
           ),
       )}
       <Params d={d} ops={ops} />
+      {d.def.kind === 'modulator' && <MapPanel d={d} ops={ops} />}
     </div>
   )
 }
 
 function Params({ d, ops }: { d: RackDevice; ops: RackOps }) {
+  const learning = useModulation((s) => s.learning)
+  const mappings = useModulation((s) => s.mappings)
+
+  function knobMod(spec: KnobSpec, value: number): KnobMod | undefined {
+    if (learning !== null && learning !== d.uid)
+      return { state: 'learn', onLearn: () => mapKnob(d.uid, spec.key, toNorm(spec, value)) }
+    const m = mappings.find((x) => x.targetUid === d.uid && x.key === spec.key)
+    if (m) return { state: 'mapped', range: [m.min, m.max], live: () => liveValue(d.uid, spec.key) }
+  }
+
   return (
     <div className="device-body">
       {d.def.params.map((p) =>
@@ -135,6 +157,7 @@ function Params({ d, ops }: { d: RackDevice; ops: RackOps }) {
             spec={p}
             value={d.values[p.key] as number}
             onChange={(v) => ops.setParam(d.uid, p.key, v)}
+            mod={knobMod(p, d.values[p.key] as number)}
           />
         ) : (
           <label key={p.key} className="chooser">
@@ -147,6 +170,60 @@ function Params({ d, ops }: { d: RackDevice; ops: RackOps }) {
           </label>
         ),
       )}
+    </div>
+  )
+}
+
+/** Modulator footer: "Map" (then click any knob in the rack) and the list of mapped knobs with their ranges. */
+function MapPanel({ d, ops }: { d: RackDevice; ops: RackOps }) {
+  const learning = useModulation((s) => s.learning === d.uid)
+  const mappings = useModulation((s) => s.mappings).filter((m) => m.modUid === d.uid)
+  const devices = Object.values(ops.chains).flat()
+
+  const name = (m: Mapping) => {
+    const t = devices.find((x) => x.uid === m.targetUid)
+    const p = t?.def.params.find((x) => x.key === m.key)
+    return `${t?.def.name ?? '?'} › ${p?.label ?? m.key}`
+  }
+  const pct = (v: number) => `${Math.round(v * 100)}%`
+
+  return (
+    <div className="map-panel">
+      <button
+        className={`map-btn ${learning ? 'on' : ''}`}
+        title={learning ? 'Click a knob to map it (Esc cancels)' : 'Map this signal onto a knob'}
+        onClick={() => startLearn(learning ? null : d.uid)}
+      >
+        {learning ? 'Click a knob…' : 'Map'}
+      </button>
+      {mappings.map((m) => (
+        <div key={m.id} className="map-row">
+          <span className="map-name" title={name(m)}>
+            {name(m)}
+          </span>
+          <input
+            type="range"
+            min={0}
+            max={1}
+            step={0.01}
+            value={m.min}
+            title={`At signal 0: ${pct(m.min)}`}
+            onChange={(e) => setRange(m.id, { min: +e.target.value })}
+          />
+          <input
+            type="range"
+            min={0}
+            max={1}
+            step={0.01}
+            value={m.max}
+            title={`At signal 1: ${pct(m.max)}`}
+            onChange={(e) => setRange(m.id, { max: +e.target.value })}
+          />
+          <button className="device-close" title="Remove mapping" onClick={() => ops.unmap(m.id)}>
+            ×
+          </button>
+        </div>
+      ))}
     </div>
   )
 }

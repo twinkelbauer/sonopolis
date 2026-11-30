@@ -16,7 +16,10 @@ import type { Taps } from './Displays'
  */
 export interface Slot {
   inst: DeviceInstance
+  def: DeviceDef
   kind: DeviceDef['kind']
+  /** Power switch state (a switched-off modulator stops driving its knobs). */
+  on: boolean
   in: Tone.Gain
   out: Tone.Gain
   wet: Tone.Gain
@@ -82,7 +85,9 @@ export function addSlot(chain: string, uid: number, def: DeviceDef, values: Reco
   const inst = def.create(values)
   const slot: Slot = {
     inst,
+    def,
     kind: def.kind,
+    on: true,
     in: new Tone.Gain(1),
     out: new Tone.Gain(1),
     wet: new Tone.Gain(0),
@@ -103,6 +108,7 @@ export function addSlot(chain: string, uid: number, def: DeviceDef, values: Reco
 export function setSlotOn(uid: number, on: boolean) {
   const slot = slots.get(uid)
   if (!slot) return
+  slot.on = on
   slot.wet.gain.rampTo(on ? 1 : 0, FADE)
   if (slot.kind === 'effect') slot.bypass.gain.rampTo(on ? 0 : 1, FADE)
 }

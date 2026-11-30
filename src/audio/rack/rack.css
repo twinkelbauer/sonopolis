@@ -132,3 +132,22 @@
 }
 .strip-btn.mute.on { background: #ffb21d; border-color: #ffb21d; color: #16181d; }
 .strip-btn.solo.on { background: #4aa3ff; border-color: #4aa3ff; color: #16181d; }
+
+/* Modulators (Signal device) and knob mapping */
+.device-modulator .device-header { background: #23353a; }
+.map-panel { display: flex; flex-direction: column; gap: 3px; padding: 0 8px 6px; max-width: 360px; }
+.map-btn {
+  align-self: flex-start; background: #1d2027; color: #5ad1c8; border: 1px solid #5ad1c888; border-radius: 2px;
+  font: 600 10px/1 system-ui, sans-serif; letter-spacing: 0.05em; padding: 4px 10px; cursor: pointer;
+}
+.map-btn:hover, .map-btn.on { background: #5ad1c8; color: #16181d; }
+.map-row { display: flex; align-items: center; gap: 4px; }
+.map-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #9aa1ad; }
+.map-row input { width: 56px; accent-color: #5ad1c8; margin: 0; }
+.knob-range { fill: none; stroke: #5ad1c855; stroke-width: 3.5; stroke-linecap: round; }
+.knob-live { fill: none; stroke: #5ad1c8; stroke-width: 2.5; stroke-linecap: round; }
+.knob-mapped svg { cursor: default; }
+.knob-mapped .knob-readout { color: #5ad1c8; }
+.knob-learn { cursor: pointer; border-radius: 3px; outline: 1px dashed #5ad1c8; background: #5ad1c815; }
+.knob-learn svg { cursor: pointer; }
+.knob-learn:hover { background: #5ad1c840; }
