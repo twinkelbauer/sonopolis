@@ -12,5 +12,5 @@
 - `layers/PulseColumns.ts`: a beam of light rises from a signal on phase change (best seen with the map tilted).
 - **New layer:** create `layers/<Name>.ts` exporting a `DeckLayerFactory` (`(ctx) => deck layer(s) | null`), then add one line to `layers/index.ts`.
 - MapLibre is pinned to 5.x: deck.gl 9.4's MapLibre integration reads internals that MapLibre 6 removed.
-- `dev/fakeTraffic.ts`: fake lights around the Rathaus so the map works before real data. Active with `?source=fake`, or in dev when no `?source` is given. Delete once data delivers.
+- `dev/fakeTraffic.ts`: fake lights around the Rathaus so the map works before real data. Active only with `?source=fake`; the default is the live backend.
 - Tuning: the `map` folder in the leva panel (hide the panel with `?nodebug`).

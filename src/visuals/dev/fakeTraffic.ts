@@ -4,7 +4,7 @@ import { emitPhaseChange, setTrafficSignals, type Phase, type TrafficSignal } fr
  * DEV ONLY: fake traffic lights around the inner city so the map has something to show
  * before real data is wired. Not the data team's MockSource; delete once real data flows.
  *
- * Active with ?source=fake, or in dev when no ?source is given.
+ * Active only with ?source=fake (the default is the live backend, see data/sources/backendTraffic.ts).
  */
 
 const BBOX = { west: 9.975, south: 53.543, east: 10.015, north: 53.558 }
@@ -29,8 +29,7 @@ function phaseAt(s: FakeSignal, t: number): Phase {
 let started = false
 
 export function shouldUseFakeTraffic(): boolean {
-  const source = new URLSearchParams(location.search).get('source')
-  return source === 'fake' || (import.meta.env.DEV && source === null)
+  return new URLSearchParams(location.search).get('source') === 'fake'
 }
 
 export function startFakeTraffic() {

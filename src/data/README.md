@@ -16,6 +16,6 @@ Ideas: bike counters, traffic counts, Elbe water level at St. Pauli, air quality
 
 ## Traffic lights (live, from our backend)
 `sources/backendTraffic.ts` feeds `core/traffic.ts` from the Go backend's WebSocket (`server/`, protocol in `docs/api/openapi.yaml` → `/ws`).
-- Run the backend: `cd server && go run .` (port 8080), then open the app with `?source=live`.
+- Run the backend: `cd server && go run .` (port 8080), then open the app (live is the default; `?source=fake` switches to the fake feed in `visuals/dev/`).
 - Subscribes to the map viewport (+25% padding), resubscribes on pan/zoom, reconnects on drop.
 - Raw TLD states are decoded to `Phase` here (`decodePhase`); flashing amber/green map to amber/green.

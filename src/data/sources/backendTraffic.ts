@@ -6,7 +6,7 @@ import { viewport, type Bounds } from '../../core/viewport'
  * Subscribes to the "traffic lights" points inside the map viewport, resubscribes when the map moves,
  * and turns each value change into a PhaseChange. Reconnects automatically.
  *
- * Active with ?source=live. Backend URL: VITE_BACKEND_WS, default ws://<this host>:8080/ws.
+ * Active by default (off with ?source=fake). Backend URL: VITE_BACKEND_WS, default ws://<this host>:8080/ws.
  */
 
 const WS_URL: string = import.meta.env.VITE_BACKEND_WS ?? `ws://${location.hostname}:8080/ws`

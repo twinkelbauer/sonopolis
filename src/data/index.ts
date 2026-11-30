@@ -16,6 +16,6 @@ export function startData() {
   started = true
   startMock(new Set(SOURCES.map((s) => s.signal)))
   SOURCES.forEach(pollDatastream)
-  // Traffic lights from the Go backend (server/). Default in dev is the fake feed in visuals/dev.
-  if (new URLSearchParams(location.search).get('source') === 'live') startBackendTraffic()
+  // Traffic lights from the Go backend (server/). ?source=fake uses the fake feed in visuals/dev instead.
+  if (new URLSearchParams(location.search).get('source') !== 'fake') startBackendTraffic()
 }
