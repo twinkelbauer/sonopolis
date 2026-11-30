@@ -13,3 +13,9 @@ Every signal is mocked (random walk, `mock.ts`) until a real source exists for i
 3. For other APIs (Transparenzportal/CKAN, HVV, weather…), add a file in `sources/` that calls `setSignal`.
 
 Ideas: bike counters, traffic counts, Elbe water level at St. Pauli, air quality, parking, EV chargers.
+
+## Traffic lights (live, from our backend)
+`sources/backendTraffic.ts` feeds `core/traffic.ts` from the Go backend's WebSocket (`server/`, protocol in `docs/api/openapi.yaml` → `/ws`).
+- Run the backend: `cd server && go run .` (port 8080), then open the app with `?source=live`.
+- Subscribes to the map viewport (+25% padding), resubscribes on pan/zoom, reconnects on drop.
+- Raw TLD states are decoded to `Phase` here (`decodePhase`); flashing amber/green map to amber/green.

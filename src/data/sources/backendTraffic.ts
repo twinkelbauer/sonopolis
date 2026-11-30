@@ -1,0 +1,123 @@
+import { emitPhaseChange, setTrafficSignals, type Phase, type TrafficSignal } from '../../core/traffic'
+import { viewport, type Bounds } from '../../core/viewport'
+
+/**
+ * Live traffic lights from our Go backend (server/, protocol: docs/api/openapi.yaml → /ws).
+ * Subscribes to the "traffic lights" points inside the map viewport, resubscribes when the map moves,
+ * and turns each value change into a PhaseChange. Reconnects automatically.
+ *
+ * Active with ?source=live. Backend URL: VITE_BACKEND_WS, default ws://<this host>:8080/ws.
+ */
+
+const WS_URL: string = import.meta.env.VITE_BACKEND_WS ?? `ws://${location.hostname}:8080/ws`
+const LABEL = 'traffic lights'
+const PAD = 0.25 // subscribe slightly beyond the viewport so lights at the edge are already known
+const RESUBSCRIBE_DEBOUNCE_MS = 300
+
+interface Point {
+  id: string
+  lat: number
+  lon: number
+  value: number
+  label: string
+  updatedAt: string
+}
+
+type ServerMessage =
+  | { type: 'snapshot'; points: Point[] }
+  | { type: 'update'; point: Point; prev: number | null }
+  | { type: 'delete'; id: string }
+  | { type: 'error'; message: string }
+
+/** Raw TLD signal state → Phase. Flashing states map to their base color. */
+export function decodePhase(v: number | null): Phase {
+  switch (v) {
+    case 0: return 'off'
+    case 1: return 'red'
+    case 2: case 5: return 'amber'
+    case 3: case 6: return 'green'
+    case 4: return 'redAmber'
+    default: return 'unknown'
+  }
+}
+
+const toSignal = (p: Point): TrafficSignal => ({
+  id: p.id,
+  lon: p.lon,
+  lat: p.lat,
+  kind: 'other', // TLD lanes don't say car/bike/pedestrian at this level yet
+  phase: decodePhase(p.value),
+})
+
+function paddedBBox(b: Bounds): Bounds {
+  const [w, s, e, n] = b
+  const dx = (e - w) * PAD
+  const dy = (n - s) * PAD
+  return [w - dx, s - dy, e + dx, n + dy]
+}
+
+let started = false
+
+export function startBackendTraffic() {
+  if (started) return
+  started = true
+
+  let ws: WebSocket | null = null
+  let retryMs = 1000
+  let timer: ReturnType<typeof setTimeout> | undefined
+
+  const subscribe = () => {
+    const { bounds } = viewport.getState()
+    if (!ws || ws.readyState !== WebSocket.OPEN || !bounds) return
+    ws.send(JSON.stringify({ type: 'subscribe', labels: [LABEL], bbox: paddedBBox(bounds) }))
+  }
+
+  const connect = () => {
+    ws = new WebSocket(WS_URL)
+    ws.onopen = () => {
+      retryMs = 1000
+      console.info(`[data] backend traffic connected: ${WS_URL}`)
+      subscribe()
+    }
+    ws.onmessage = (e) => {
+      const m = JSON.parse(e.data) as ServerMessage
+      switch (m.type) {
+        case 'snapshot':
+          setTrafficSignals(m.points.map(toSignal))
+          break
+        case 'update': {
+          if (m.prev === null) {
+            setTrafficSignals([toSignal(m.point)])
+            break
+          }
+          emitPhaseChange({
+            id: m.point.id,
+            phase: decodePhase(m.point.value),
+            prev: decodePhase(m.prev),
+            ts: Date.parse(m.point.updatedAt) || Date.now(),
+          })
+          break
+        }
+        case 'error':
+          console.warn('[data] backend:', m.message)
+          break
+      }
+    }
+    ws.onclose = () => {
+      console.warn(`[data] backend traffic disconnected, retrying in ${retryMs} ms`)
+      setTimeout(connect, retryMs)
+      retryMs = Math.min(retryMs * 2, 15_000)
+    }
+  }
+
+  // Resubscribe when the map settles somewhere new.
+  let lastBounds: Bounds | null = null
+  viewport.subscribe((s) => {
+    if (s.bounds === lastBounds) return
+    lastBounds = s.bounds
+    clearTimeout(timer)
+    timer = setTimeout(subscribe, RESUBSCRIBE_DEBOUNCE_MS)
+  })
+
+  connect()
+}
