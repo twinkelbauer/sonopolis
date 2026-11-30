@@ -4,6 +4,7 @@ import { DeviceRack } from './audio/rack/DeviceRack'
 import { startData } from './data'
 import { isEnabled } from './flags'
 import { DebugPanel } from './ui/DebugPanel'
+import { EasterEgg } from './ui/EasterEgg'
 import { EnterScreen } from './ui/EnterScreen'
 import { Legal } from './ui/Legal'
 import { Scene } from './visuals/Scene'
@@ -22,6 +23,7 @@ export function App() {
       {isEnabled('rack') && <DeviceRack />}
       <EnterScreen onEnter={startAudio} />
       <Legal />
+      <EasterEgg />
     </>
   )
 }

@@ -101,3 +101,23 @@ html, body, #root { margin: 0; height: 100%; background: #05070c; color: #dfe8f5
 }
 .legal-modal__close:hover { color: #fff; }
 .legal-modal__meta { margin-top: 1.2rem; font-size: 12px; color: #888; }
+/* Easter egg (ui/EasterEgg.tsx): Konami code → "Grüne Welle". */
+body.green-wave #root > :not(.green-wave__banner) { animation: green-wave-hue 6s ease-in-out forwards; }
+@keyframes green-wave-hue {
+  0% { filter: none; }
+  10% { filter: hue-rotate(90deg) saturate(2.2) brightness(1.15); }
+  85% { filter: hue-rotate(450deg) saturate(2.2) brightness(1.15); }
+  100% { filter: none; }
+}
+.green-wave__banner {
+  position: fixed; top: 18%; left: 50%; z-index: 100; pointer-events: none; white-space: nowrap;
+  font-weight: 200; font-size: clamp(1.6rem, 5vw, 3.8rem); letter-spacing: 0.3em; color: #b6ffcf;
+  text-shadow: 0 0 18px #3dff8a, 0 0 54px #3dff8aaa;
+  animation: green-wave-banner 6s cubic-bezier(0.28, 0.84, 0.42, 1) forwards;
+}
+@keyframes green-wave-banner {
+  0% { opacity: 0; transform: translate(-50%, -2em) scale(1.2); }
+  12% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  85% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, 0) scale(1.3); filter: blur(8px); }
+}
