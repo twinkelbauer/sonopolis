@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react'
 import { ShaderCanvas } from './fx/ShaderCanvas'
 import { splashRingSpeed, splashRingsFrag } from './fx/splashRings'
 
-const TITLE = 'Sonopolis'
+const TITLE = 'Streetlight Symphony'
 const EXIT_MS = 1100
 
 /** Browsers only allow audio after a user gesture, hence the click-to-enter. */
@@ -28,11 +28,21 @@ export function EnterScreen({ onEnter }: { onEnter: () => Promise<void> }) {
       />
       <div className="enter__content">
         <h1 aria-label={TITLE}>
-          {[...TITLE].map((ch, i) => (
-            <span key={i} style={{ animationDelay: `${0.15 + i * 0.07}s, ${1.4 + i * 0.12}s` }}>
-              {ch}
-            </span>
-          ))}
+          {TITLE.split(' ').map((word, w, words) => {
+            const offset = words.slice(0, w).join('').length
+            return (
+              <span key={w} className="enter__word">
+                {[...word].map((ch, c) => {
+                  const i = offset + c
+                  return (
+                    <span key={c} style={{ animationDelay: `${0.15 + i * 0.07}s, ${1.4 + i * 0.12}s` }}>
+                      {ch}
+                    </span>
+                  )
+                })}
+              </span>
+            )
+          })}
         </h1>
         <p>Hamburg, as sound.</p>
         <button

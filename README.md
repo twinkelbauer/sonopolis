@@ -1,4 +1,6 @@
-# Sonopolis
+# Streetlight Symphony
+
+*Hamburg, as sound.*
 
 Hamburg open data → granular/ambient synths + a live map of Hamburg's traffic lights.
 
