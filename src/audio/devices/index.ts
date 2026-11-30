@@ -6,9 +6,10 @@ import { delay } from './delay'
 import { filter } from './filter'
 import { granular } from './granular'
 import { phaser } from './phaser'
-import { reverb } from './reverb'
 import { lfoSynth } from './lfoSynth'
 import { noise } from './noise'
+import { reverb } from './reverb'
+import { signalBells } from './signalBells'
 import { stepSequencer } from './stepSequencer'
 import type { DeviceDef } from './types'
 import { unison } from './unison'
@@ -23,6 +24,7 @@ export const DEVICES: DeviceDef[] = [
   voicing,
   noise,
   granular,
+  signalBells,
   // effects
   filter,
   amp,

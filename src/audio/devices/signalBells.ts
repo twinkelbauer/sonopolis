@@ -1,0 +1,103 @@
+import * as Tone from 'tone'
+import { getSignalById, onPhaseChange } from '../../core/traffic'
+import { screenPosition, viewport } from '../../core/viewport'
+import { db, fixed, int, sec } from './format'
+import type { DeviceDef, ParamValue } from './types'
+
+const SCALES: Record<string, number[]> = {
+  pentatonic: [0, 2, 4, 7, 9],
+  'minor penta': [0, 3, 5, 7, 10],
+  dorian: [0, 2, 3, 5, 7, 9, 10],
+  lydian: [0, 2, 4, 6, 7, 9, 11],
+  'whole tone': [0, 2, 4, 6, 8, 10],
+}
+/** At most this many notes per window, so a burst of phase changes doesn't flood the synth. */
+const MAX_NOTES = 8
+const WINDOW_MS = 250
+
+/** Stable hash of a signal id (FNV-1a), so each light keeps its pitch across sessions. */
+function hash(id: string) {
+  let h = 0x811c9dc5
+  for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 0x01000193)
+  return h >>> 0
+}
+
+/**
+ * FM bells triggered by traffic light phase changes (src/core/traffic.ts).
+ * Pitch is fixed per light (hashed id → scale degree), green rings, red answers softer an octave down.
+ * Only lights visible on the map sound; stereo pan follows their screen x.
+ */
+export const signalBells: DeviceDef = {
+  id: 'signal-bells',
+  name: 'Signal Bells',
+  description: 'Bell per traffic light, rings on phase changes',
+  kind: 'source',
+  params: [
+    { type: 'select', key: 'scale', label: 'Scale', options: Object.keys(SCALES), default: 'pentatonic' },
+    { type: 'knob', key: 'octave', label: 'Octave', min: 2, max: 6, default: 4, format: int },
+    { type: 'knob', key: 'decay', label: 'Decay', min: 0.05, max: 6, default: 1.2, log: true, format: sec },
+    { type: 'knob', key: 'harm', label: 'Harm', min: 0.5, max: 8, default: 3.01, format: fixed(2) },
+    { type: 'knob', key: 'index', label: 'FM', min: 0, max: 30, default: 8, format: fixed(1) },
+    { type: 'knob', key: 'volume', label: 'Volume', min: -48, max: 0, default: -12, format: db },
+  ],
+
+  create(initial) {
+    const synth = new Tone.PolySynth(Tone.FMSynth)
+    synth.maxPolyphony = 32
+    const panner = new Tone.Panner()
+    const out = new Tone.Volume()
+    synth.chain(panner, out)
+
+    const v: Record<string, ParamValue> = { ...initial }
+    let recent: number[] = []
+
+    function apply() {
+      const n = (k: string) => v[k] as number
+      synth.set({
+        harmonicity: n('harm'),
+        modulationIndex: n('index'),
+        envelope: { attack: 0.002, decay: n('decay'), sustain: 0, release: n('decay') },
+        modulationEnvelope: { attack: 0.002, decay: n('decay') * 0.6, sustain: 0, release: n('decay') },
+      })
+      out.volume.rampTo(n('volume'), 0.05)
+    }
+
+    apply()
+
+    const unsubscribe = onPhaseChange((e) => {
+      if (e.phase !== 'green' && e.phase !== 'red') return
+      const vp = viewport.getState()
+      if (!vp.audible || !vp.visibleIds.includes(e.id)) return
+
+      const now = performance.now()
+      recent = recent.filter((t) => now - t < WINDOW_MS)
+      if (recent.length >= MAX_NOTES) return
+      recent.push(now)
+
+      const scale = SCALES[v.scale as string]
+      const h = hash(e.id)
+      const degree = scale[h % scale.length]
+      const octave = Math.round(v.octave as number) + ((h >>> 8) % 2) - (e.phase === 'red' ? 1 : 0)
+      const midi = 12 * (octave + 1) + degree
+
+      const s = getSignalById(e.id)
+      const pos = s && screenPosition(s.lon, s.lat)
+      // one shared panner: good enough for sparse events, last note wins
+      if (pos) panner.pan.rampTo(Math.max(-1, Math.min(1, pos.x)), 0.01)
+
+      synth.triggerAttackRelease(Tone.Frequency(midi, 'midi').toFrequency(), 0.05, undefined, e.phase === 'green' ? 0.8 : 0.35)
+    })
+
+    return {
+      output: out,
+      set(key, value) {
+        v[key] = value
+        apply()
+      },
+      dispose() {
+        unsubscribe()
+        ;[synth, panner, out].forEach((node) => node.dispose())
+      },
+    }
+  },
+}
