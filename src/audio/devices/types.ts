@@ -56,6 +56,8 @@ export interface DeviceInstance {
   currentStep?(): number
   /** Modulators only: current control value 0..1. Polled by the mapping engine and the 'signal' display. */
   modValue?(): number
+  /** Dynamics only: current gain reduction in dB (0 or negative). The rack sums it per chain for the master readout. */
+  reduction?(): number
 }
 
 /** A device type that shows up in the rack's "+" menu. */

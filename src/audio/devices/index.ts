@@ -9,6 +9,7 @@ import { kindPlucks } from './kindPlucks'
 import { kindPlucksFaust } from './kindPlucksFaust'
 import { delay } from './delay'
 import { drumKit } from './drumKit'
+import { dynamics } from './dynamics'
 import { filter } from './filter'
 import { granular } from './granular'
 import { phaser } from './phaser'
@@ -61,6 +62,7 @@ export const DEVICES: DeviceDef[] = [
   phaser,
   crusher,
   autoPan,
+  dynamics,
   // modulators
   signal,
 ]

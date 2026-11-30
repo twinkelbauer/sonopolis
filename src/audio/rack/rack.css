@@ -170,3 +170,8 @@
 .master-meter-fill.clip { background: #ff5a3c; }
 .master-meter-gr { min-width: 52px; font-variant-numeric: tabular-nums; }
 .master-meter-gr.hot { color: #ff5a3c; }
+
+/* master track: tab after the "+", strip on the right of the mixer */
+.rack-tab-master { margin-left: 8px; border-left: 2px solid #5ad17a66; }
+.rack-tab-master.active { box-shadow: inset 0 2px 0 #5ad17a; border-color: #5ad17a88; }
+.strip.master { margin-left: auto; border-left: 2px solid #5ad17a66; }

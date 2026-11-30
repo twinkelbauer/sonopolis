@@ -11,13 +11,14 @@ import { createTaps } from './Displays'
 import { MasterMeter } from './MasterMeter'
 import * as graph from './graph'
 import { isSilenced, Mixer, type MixTrack } from './Mixer'
-import { PRESETS, type Preset } from './presets'
+import { DEFAULT_MASTER, PRESETS, type Preset, type PresetDevice } from './presets'
 import { readSharedRack, shareUrl, snapshot } from './share'
 import './rack.css'
 
 type Chains = Record<string, RackDevice[]>
 type View = 'devices' | 'mixer'
 
+const { MASTER_ID, MASTER_CHAIN } = graph
 let nextUid = 1
 let nextTrackId = 2
 /** A rack from a share link (`#rack=…`), loaded once audio has started. Read once, so StrictMode can't load it twice. */
@@ -31,16 +32,19 @@ const maxHeight = () => Math.round(window.innerHeight * 0.85)
 const clampHeight = (h: number) => Math.max(MIN_HEIGHT, Math.min(maxHeight(), h))
 
 const newTrack = (id: number): MixTrack => ({ id, name: `Track ${id}`, muted: false, solo: false, volume: 0, pan: 0 })
+const masterTrack = (): MixTrack => ({ ...newTrack(MASTER_ID), name: 'Master' })
 
 /**
  * Ableton-style rack docked at the bottom, with two views opened from the buttons above it:
  *   - Devices: track tabs on top, the active track's device chain below
  *   - Mixer: one channel strip per track (volume, pan, mute, solo, meter) to balance the tracks
+ * The master is a fixed track (id MASTER_ID): every track sums into its chain, which feeds the speakers.
  * Audio wiring lives in graph.ts.
  */
 export function DeviceRack() {
   const [tracks, setTracks] = useState<MixTrack[]>([newTrack(1)])
-  const [chains, setChains] = useState<Chains>({ [graph.trackChain(1)]: [] })
+  const [master, setMaster] = useState<MixTrack>(masterTrack)
+  const [chains, setChains] = useState<Chains>({ [MASTER_CHAIN]: [], [graph.trackChain(1)]: [] })
   const [activeId, setActiveId] = useState(1)
   const [view, setView] = useState<View | null>(null)
   const learning = useModulation((s) => s.learning)
@@ -57,7 +61,7 @@ export function DeviceRack() {
 
   /** Put the whole rack into the URL, copy it and keep it in the address bar (so a reload restores it). */
   async function share() {
-    const url = shareUrl(snapshot(tracks, chains, modulation.getState().mappings, clock.getState().bpm))
+    const url = shareUrl(snapshot(tracks, master, chains, modulation.getState().mappings, clock.getState().bpm))
     history.replaceState(null, '', url)
     try {
       await navigator.clipboard.writeText(url)
@@ -99,10 +103,10 @@ export function DeviceRack() {
     return () => window.removeEventListener('keydown', onKey)
   }, [learning])
 
-  const active = tracks.find((t) => t.id === activeId) ?? tracks[0]
+  const active = activeId === MASTER_ID ? master : (tracks.find((t) => t.id === activeId) ?? tracks[0])
   const activeChain = graph.trackChain(active.id)
   const countOf = (id: number) => chains[graph.trackChain(id)]?.length ?? 0
-  const deviceCount = tracks.reduce((n, t) => n + countOf(t.id), 0)
+  const deviceCount = tracks.reduce((n, t) => n + countOf(t.id), countOf(MASTER_ID))
 
   // Push mixer settings to the track strips. Solo on one track changes the others too, so always do all.
   useEffect(() => {
@@ -110,9 +114,16 @@ export function DeviceRack() {
       graph.setStrip(graph.trackChain(t.id), { volume: t.volume, pan: t.pan, mute: isSilenced(t, tracks) }),
     )
   }, [tracks])
+  useEffect(() => graph.setStrip(MASTER_CHAIN, { volume: master.volume, pan: master.pan, mute: master.muted }), [master])
+  // The master strip exists from the start, so sound reaches the speakers even with an empty master chain.
+  useEffect(() => {
+    graph.ready(MASTER_CHAIN).catch((e) => console.error('[audio] failed to create the master strip', e))
+  }, [])
 
   const updateTrack = (id: number, patch: Partial<MixTrack>) =>
-    setTracks((ts) => ts.map((t) => (t.id === id ? { ...t, ...patch } : t)))
+    id === MASTER_ID
+      ? setMaster((m) => ({ ...m, ...patch }))
+      : setTracks((ts) => ts.map((t) => (t.id === id ? { ...t, ...patch } : t)))
   const updateDevice = (uid: number, fn: (d: RackDevice) => RackDevice) =>
     setChains((cs) =>
       Object.fromEntries(Object.entries(cs).map(([k, ds]) => [k, ds.map((d) => (d.uid === uid ? fn(d) : d))])),
@@ -182,7 +193,7 @@ export function DeviceRack() {
     return uid
   }
 
-  /** Replace every track with the preset's tracks, then start the clock at its tempo. */
+  /** Replace every track (and the master's devices) with the preset's, then start the clock at its tempo. */
   async function loadPreset(preset: Preset, { open = true } = {}) {
     startLearn(null)
     tracks.forEach((t) => {
@@ -190,6 +201,8 @@ export function DeviceRack() {
       unmapDevices((chains[key] ?? []).map((d) => d.uid))
       graph.disposeTrack(key)
     })
+    unmapDevices((chains[MASTER_CHAIN] ?? []).map((d) => d.uid))
+    graph.clearChain(MASTER_CHAIN)
     const fresh = preset.tracks.map((pt) => ({
       ...newTrack(nextTrackId++),
       name: pt.name,
@@ -198,17 +211,21 @@ export function DeviceRack() {
       muted: pt.muted ?? false,
       solo: pt.solo ?? false,
     }))
+    const pm = preset.master
     setTracks(fresh)
-    setChains(Object.fromEntries(fresh.map((t) => [graph.trackChain(t.id), []])))
+    setMaster({ ...masterTrack(), volume: pm?.volume ?? 0, pan: pm?.pan ?? 0, muted: pm?.muted ?? false })
+    setChains({ [MASTER_CHAIN]: [], ...Object.fromEntries(fresh.map((t) => [graph.trackChain(t.id), []])) })
     setActiveId(fresh[0].id)
     if (open) setView('devices')
 
-    // uid of each preset device by [track][device], so mappings can find them
+    // uid of each preset device by [track][device], so mappings can find them; the master is track -1
     const uids: (number | undefined)[][] = preset.tracks.map(() => [])
+    const masterUids: (number | undefined)[] = []
+    const at = (ref: [number, number]) => (ref[0] === -1 ? masterUids[ref[1]] : uids[ref[0]]?.[ref[1]])
     // tempo first, so tempo-synced devices start at the preset's BPM
     setBpm(preset.bpm)
-    for (const [i, pt] of preset.tracks.entries()) {
-      for (const [j, pd] of pt.devices.entries()) {
+    async function addPresetDevices(chain: string, devices: PresetDevice[], into: (number | undefined)[]) {
+      for (const [j, pd] of devices.entries()) {
         const def = DEVICES.find((d) => d.id === pd.device)
         if (!def) {
           console.warn(`[audio] preset "${preset.name}": unknown device "${pd.device}"`)
@@ -216,19 +233,21 @@ export function DeviceRack() {
         }
         const unknown = Object.keys(pd.values ?? {}).filter((k) => !def.params.some((p) => p.key === k))
         if (unknown.length) console.warn(`[audio] preset "${preset.name}": ${def.name} has no param ${unknown.join(', ')}`)
-        const uid = await add(graph.trackChain(fresh[i].id), def, pd.values)
-        uids[i][j] = uid
+        const uid = await add(chain, def, pd.values)
+        into[j] = uid
         if (pd.on === false) {
           graph.setSlotOn(uid, false)
           updateDevice(uid, (d) => ({ ...d, on: false }))
         }
       }
     }
+    for (const [i, pt] of preset.tracks.entries()) await addPresetDevices(graph.trackChain(fresh[i].id), pt.devices, uids[i])
+    await addPresetDevices(MASTER_CHAIN, pm?.devices ?? DEFAULT_MASTER, masterUids)
 
     addMappings(
       (preset.mappings ?? []).flatMap((m) => {
-        const modUid = uids[m.mod[0]]?.[m.mod[1]]
-        const targetUid = uids[m.target[0]]?.[m.target[1]]
+        const modUid = at(m.mod)
+        const targetUid = at(m.target)
         return modUid !== undefined && targetUid !== undefined
           ? [{ modUid, targetUid, key: m.key, min: m.min, max: m.max }]
           : []
@@ -345,6 +364,25 @@ export function DeviceRack() {
         <button className="rack-tab rack-tab-add" title="Add track" onClick={addTrack}>
           +
         </button>
+        <div
+          className={`rack-tab rack-tab-master ${active.id === MASTER_ID ? 'active' : ''} ${master.muted ? 'muted' : ''}`}
+          onClick={() => {
+            setActiveId(MASTER_ID)
+            setView('devices')
+          }}
+          title="Master: every track sums here, then its effects, then the speakers"
+        >
+          <button
+            className={`device-power ${master.muted ? '' : 'on'}`}
+            title={master.muted ? 'Unmute master' : 'Mute master'}
+            onClick={(e) => {
+              e.stopPropagation()
+              updateTrack(MASTER_ID, { muted: !master.muted })
+            }}
+          />
+          <span>Master</span>
+          {countOf(MASTER_ID) > 0 && <span className="rack-tab-count">{countOf(MASTER_ID)}</span>}
+        </div>
         <select
           className="rack-preset"
           value=""
@@ -375,6 +413,7 @@ export function DeviceRack() {
       {view === 'mixer' ? (
         <Mixer
           tracks={tracks}
+          master={master}
           activeId={active.id}
           deviceCount={countOf}
           onChange={updateTrack}
@@ -386,7 +425,11 @@ export function DeviceRack() {
       ) : (
         // keyed by track so the add menu closes when switching tabs
         <div key={activeChain} className={`rack-chain ${isSilenced(active, tracks) ? 'track-muted' : ''}`}>
-          <Chain chain={activeChain} ops={ops} kinds={['source', 'effect', 'modulator']} hint={`Add a device to ${active.name}`} />
+          {active.id === MASTER_ID ? (
+            <Chain chain={activeChain} ops={ops} kinds={['effect', 'modulator']} hint="Add an effect to the master (every track sums here)" />
+          ) : (
+            <Chain chain={activeChain} ops={ops} kinds={['source', 'effect', 'modulator']} hint={`Add a device to ${active.name}`} />
+          )}
         </div>
       )}
     </div>

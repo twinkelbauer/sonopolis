@@ -23,12 +23,14 @@ const fromBase64Url = (s: string) =>
 /** Snapshot of the rack as a Preset. Only params that differ from their defaults are stored. */
 export function snapshot(
   tracks: MixTrack[],
+  master: MixTrack,
   chains: Record<string, RackDevice[]>,
   mappings: Mapping[],
   bpm: number,
 ): Preset {
   const where = new Map<number, [number, number]>()
-  const presetTracks = tracks.map((t, ti) => ({
+  // ti = track index in the preset, -1 for the master
+  const presetTrack = (t: MixTrack, ti: number) => ({
     name: t.name,
     volume: t.volume,
     pan: t.pan,
@@ -42,13 +44,15 @@ export function snapshot(
       })
       return { device: d.def.id, values, on: d.on }
     }),
-  }))
+  })
+  const presetTracks = tracks.map(presetTrack)
+  const presetMaster = presetTrack(master, -1)
   const presetMappings = mappings.flatMap((m): PresetMapping[] => {
     const mod = where.get(m.modUid)
     const target = where.get(m.targetUid)
     return mod && target ? [{ mod, target, key: m.key, min: m.min, max: m.max }] : []
   })
-  return { name: 'Shared rack', bpm, tracks: presetTracks, mappings: presetMappings }
+  return { name: 'Shared rack', bpm, tracks: presetTracks, master: presetMaster, mappings: presetMappings }
 }
 
 export function shareUrl(preset: Preset) {

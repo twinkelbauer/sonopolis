@@ -19,7 +19,7 @@ export interface PresetTrack {
   devices: PresetDevice[]
 }
 
-/** A modulator → knob mapping. Devices are addressed as [track index, device index]. */
+/** A modulator → knob mapping. Devices are addressed as [track index, device index]; track index -1 is the master. */
 export interface PresetMapping {
   mod: [number, number]
   target: [number, number]
@@ -32,10 +32,20 @@ export interface Preset {
   name: string
   bpm: number
   tracks: PresetTrack[]
+  /** The master track's effects and fader. Without it the master gets DEFAULT_MASTER. */
+  master?: PresetTrack
   mappings?: PresetMapping[]
 }
 
+/** Master chain when a preset doesn't name one: just the safety net. Drums and plucks stay dry. */
+export const DEFAULT_MASTER: PresetDevice[] = [{ device: 'dynamics' }]
+
 const roomVerb = { device: 'reverb', values: { decay: 7, mix: 0.35 } }
+/** A master for the ambient presets: a short glue reverb before the dynamics. */
+const glueMaster: PresetTrack = {
+  name: 'Master',
+  devices: [{ device: 'reverb', values: { decay: 3.5, mix: 0.22 } }, ...DEFAULT_MASTER],
+}
 
 /** Rack presets, offered in the tab bar. Loading one replaces all tracks and starts the clock. The first one loads on startup. */
 export const PRESETS: Preset[] = [
@@ -73,6 +83,7 @@ export const PRESETS: Preset[] = [
       },
       { name: 'Bass', devices: [{ device: 'signal-bass', values: { gate: 'screen', volume: -18 } }] },
     ],
+    master: glueMaster,
     mappings: [
       { mod: [0, 0], target: [0, 1], key: 'bright', min: 0.35, max: 0.75 },
       { mod: [1, 0], target: [1, 1], key: 'shimmer', min: 0.3, max: 0.7 },
@@ -186,6 +197,7 @@ export const PRESETS: Preset[] = [
       },
       { name: 'Bass', devices: [{ device: 'signal-bass', values: { volume: -14 } }] },
     ],
+    master: glueMaster,
   },
   {
     // City harmony plus a beat and a pentatonic pulse
@@ -259,6 +271,7 @@ export const PRESETS: Preset[] = [
         ],
       },
     ],
+    master: glueMaster,
   },
   {
     // Prototypes: instrument by light kind, drone by district (Bezirk) at the map center

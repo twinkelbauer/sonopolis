@@ -1,14 +1,15 @@
 import { useEffect, useRef } from 'react'
-import { getMasterStats } from '../fx/chain'
+import { getChainReduction, getStripLevel, MASTER_CHAIN } from './graph'
 
-/** Master peak bar and compressor gain reduction in the tab bar, so ducking is visible, not guessed. */
+/** Master peak bar and gain reduction of the master chain's dynamics in the tab bar, so ducking is visible, not guessed. */
 export function MasterMeter() {
   const fill = useRef<HTMLDivElement>(null)
   const gr = useRef<HTMLSpanElement>(null)
   useEffect(() => {
     let raf = 0
     const tick = () => {
-      const { peakDb, reductionDb } = getMasterStats()
+      const peakDb = 20 * Math.log10(Math.max(getStripLevel(MASTER_CHAIN), 1e-6))
+      const reductionDb = getChainReduction(MASTER_CHAIN)
       if (fill.current) {
         fill.current.style.width = `${Math.min(1, Math.max(0, (peakDb + 60) / 60)) * 100}%`
         fill.current.classList.toggle('clip', peakDb > -1)
@@ -23,7 +24,7 @@ export function MasterMeter() {
     return () => cancelAnimationFrame(raf)
   }, [])
   return (
-    <div className="master-meter" title="Master peak and compressor gain reduction">
+    <div className="master-meter" title="Master peak and gain reduction of the master's Dynamics">
       <div className="master-meter-bar">
         <div ref={fill} className="master-meter-fill" />
       </div>

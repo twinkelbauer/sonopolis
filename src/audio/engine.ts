@@ -1,7 +1,6 @@
 import * as Tone from 'tone'
 import { onEnter } from '../core/app'
 import { startClock } from './clock'
-import { createFxChain } from './fx/chain'
 import { VOICES } from './voices'
 
 let building: Promise<void> | null = null
@@ -14,9 +13,13 @@ let splashFilter: Tone.Filter | null = null
 
 let resolveMaster!: (node: Tone.ToneAudioNode) => void
 const masterInput = new Promise<Tone.ToneAudioNode>((r) => (resolveMaster = r))
+let resolveMasterOutput!: (node: Tone.ToneAudioNode) => void
+const masterOutput = new Promise<Tone.ToneAudioNode>((r) => (resolveMasterOutput = r))
 
-/** Input of the master FX chain. Resolves once startAudio() has run. Rack devices connect here. */
+/** Sum bus of all track strips, the input of the master track's chain. Resolves once startAudio() has run. */
 export const getMasterInput = () => masterInput
+/** Where the master track's strip connects: the splash lowpass in front of the speakers. */
+export const getMasterOutput = () => masterOutput
 
 /**
  * Build the audio graph right away (page load) and resume the context. Browsers keep the context
@@ -58,16 +61,15 @@ function armUnlock() {
 }
 
 async function build() {
-  const fx = await createFxChain().catch((e) => {
-    console.error('[audio] master FX chain failed to build', e)
-    throw e
-  })
-  // Muffle the whole master on the splash; open it up on enter.
+  // sum bus → master track chain (devices and strip, wired by rack/graph.ts) → splash lowpass → speakers.
+  // Until the rack's master strip exists, the sum feeds the splash lowpass directly.
+  const sum = new Tone.Gain(1)
   splashFilter = new Tone.Filter({ type: 'lowpass', frequency: SPLASH_CUTOFF, Q: 0.5, rolloff: -24 })
-  fx.output.disconnect()
-  fx.output.chain(splashFilter, Tone.getDestination())
+  sum.chain(splashFilter, Tone.getDestination())
   onEnter(() => splashFilter?.frequency.exponentialRampTo(OPEN_CUTOFF, OPEN_SECONDS))
-  resolveMaster(fx.input)
+  resolveMaster(sum)
+  resolveMasterOutput(splashFilter)
+
   const voices = await Promise.all(
     VOICES.map((make, i) =>
       make().catch((e) => {
@@ -76,13 +78,10 @@ async function build() {
       }),
     ),
   )
-  voices.forEach((v) => v.output.connect(fx.input))
+  voices.forEach((v) => v.output.connect(sum))
 
   // Control loop: push signal values into audio params ~20x/s.
-  setInterval(() => {
-    fx.update()
-    voices.forEach((v) => v.update())
-  }, 50)
+  if (voices.length) setInterval(() => voices.forEach((v) => v.update()), 50)
 
   startClock()
   console.info('[audio] started')

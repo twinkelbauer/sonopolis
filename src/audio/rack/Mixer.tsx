@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { getStripLevel, MIN_DB, trackChain } from './graph'
+import { getStripLevel, MASTER_ID, MIN_DB, trackChain } from './graph'
 
 export interface MixTrack {
   id: number
@@ -12,18 +12,20 @@ export interface MixTrack {
   pan: number
 }
 
-/** A track is silent when muted, or when another track is soloed and it isn't. */
-export const isSilenced = (t: MixTrack, tracks: MixTrack[]) => t.muted || (tracks.some((x) => x.solo) && !t.solo)
+/** A track is silent when muted, or when another track is soloed and it isn't. Solo never silences the master. */
+export const isSilenced = (t: MixTrack, tracks: MixTrack[]) =>
+  t.muted || (t.id !== MASTER_ID && tracks.some((x) => x.solo) && !t.solo)
 
-/** Mixer view: one channel strip per track tab, for balancing their levels. */
+/** Mixer view: one channel strip per track tab plus the master on the right, for balancing their levels. */
 export function Mixer(props: {
   tracks: MixTrack[]
+  master: MixTrack
   activeId: number
   deviceCount: (id: number) => number
   onChange: (id: number, patch: Partial<MixTrack>) => void
   onOpen: (id: number) => void
 }) {
-  const { tracks, activeId, deviceCount, onChange, onOpen } = props
+  const { tracks, master, activeId, deviceCount, onChange, onOpen } = props
   return (
     <div className="mixer">
       {tracks.map((t) => (
@@ -38,23 +40,34 @@ export function Mixer(props: {
         />
       ))}
       {tracks.length === 0 && <span className="rack-hint">No tracks</span>}
+      <ChannelStrip
+        t={master}
+        master
+        active={master.id === activeId}
+        silenced={master.muted}
+        devices={deviceCount(master.id)}
+        set={(patch) => onChange(master.id, patch)}
+        open={() => onOpen(master.id)}
+      />
     </div>
   )
 }
 
 function ChannelStrip(props: {
   t: MixTrack
+  /** The master strip: no solo, sits on the right. */
+  master?: boolean
   active: boolean
   silenced: boolean
   devices: number
   set: (patch: Partial<MixTrack>) => void
   open: () => void
 }) {
-  const { t, active, silenced, devices, set, open } = props
+  const { t, master = false, active, silenced, devices, set, open } = props
   const pan = Math.abs(t.pan) < 0.02 ? 'C' : `${Math.round(Math.abs(t.pan) * 50)}${t.pan < 0 ? 'L' : 'R'}`
 
   return (
-    <div className={`strip ${active ? 'active' : ''} ${silenced ? 'silenced' : ''}`}>
+    <div className={`strip ${master ? 'master' : ''} ${active ? 'active' : ''} ${silenced ? 'silenced' : ''}`}>
       <button className="strip-name" title="Show this track's devices" onClick={open}>
         {t.name}
       </button>
@@ -92,9 +105,11 @@ function ChannelStrip(props: {
         <button className={`strip-btn mute ${t.muted ? 'on' : ''}`} title="Mute" onClick={() => set({ muted: !t.muted })}>
           M
         </button>
-        <button className={`strip-btn solo ${t.solo ? 'on' : ''}`} title="Solo" onClick={() => set({ solo: !t.solo })}>
-          S
-        </button>
+        {!master && (
+          <button className={`strip-btn solo ${t.solo ? 'on' : ''}`} title="Solo" onClick={() => set({ solo: !t.solo })}>
+            S
+          </button>
+        )}
       </div>
     </div>
   )

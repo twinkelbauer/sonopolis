@@ -1,12 +1,14 @@
 import * as Tone from 'tone'
 import type { DeviceDef, DeviceInstance, ParamValue } from '../devices/types'
-import { getMasterInput } from '../engine'
+import { getMasterInput, getMasterOutput } from '../engine'
 import type { Taps } from './Displays'
 
 /**
  * Live audio side of the rack, kept outside React so sound keeps running no matter what is shown.
  *
- * Per track (chain key `t<id>`): slot → slot → … → channel strip (volume, pan, mute, meter) → master FX.
+ * Per track (chain key `t<id>`): slot → slot → … → channel strip (volume, pan, mute, meter) → sum bus.
+ * The master track (`t0`) is the same, except its chain is fed by the sum bus and its strip goes to the
+ * speakers (through the engine's splash lowpass).
  *
  * One slot:
  *   in ─┬─ bypass ───────────────┬─ out → next slot (or the track's strip)
@@ -49,11 +51,19 @@ const stripParams = new Map<string, StripParams>()
 export const trackChain = (trackId: number) => `t${trackId}`
 export const getSlot = (uid: number) => slots.get(uid)
 
+/** The master track: always there, fed by every other track, in front of the speakers. */
+export const MASTER_ID = 0
+export const MASTER_CHAIN = trackChain(MASTER_ID)
+/** The sum bus, once audio runs (the master chain's input). */
+let sum: Tone.ToneAudioNode | null = null
+
 /** Resolves once audio is running and the track's channel strip exists. */
 export async function ready(chain: string) {
-  const master = await getMasterInput()
+  // Nothing async after this line, so two callers (StrictMode's double effect) can't both pass the check.
+  const [input, output] = await Promise.all([getMasterInput(), getMasterOutput()])
+  sum = input
   if (strips.has(chain)) return
-  const channel = new Tone.Channel().connect(master)
+  const channel = new Tone.Channel().connect(chain === MASTER_CHAIN ? output : sum)
   const meter = new Tone.Meter({ normalRange: true, smoothing: 0.8 })
   channel.connect(meter)
   strips.set(chain, { channel, meter })
@@ -61,7 +71,7 @@ export async function ready(chain: string) {
   relink(chain)
 }
 
-/** Wire the chain's slots in order: out[i] → in[i+1], last → the track's strip. */
+/** Wire the chain's slots in order: out[i] → in[i+1], last → the track's strip. The master chain also gets the sum bus as input. */
 function relink(chain: string) {
   const dest = strips.get(chain)?.channel
   if (!dest) return
@@ -70,6 +80,22 @@ function relink(chain: string) {
     s.out.disconnect()
     s.out.connect(list[i + 1]?.in ?? dest)
   })
+  if (chain === MASTER_CHAIN && sum) {
+    sum.disconnect()
+    sum.connect(list[0]?.in ?? dest)
+  }
+}
+
+/** Gain reduction (dB, ≤ 0) of every dynamics device in a chain, for the master readout. */
+export function getChainReduction(chain: string) {
+  return (order.get(chain) ?? []).reduce((db, uid) => db + (slots.get(uid)?.inst.reduction?.() ?? 0), 0)
+}
+
+/** Remove every device from a chain but keep its strip (the master on a preset load). */
+export function clearChain(chain: string) {
+  ;(order.get(chain) ?? []).forEach(disposeDevice)
+  order.set(chain, [])
+  relink(chain)
 }
 
 export function setOrder(chain: string, uids: number[]) {

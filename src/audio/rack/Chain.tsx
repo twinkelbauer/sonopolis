@@ -117,7 +117,11 @@ function DeviceCard(props: { d: RackDevice; chain: string; index: number; count:
         values={d.values}
         taps={d.taps}
         audio={d.def.kind !== 'modulator'}
-        modValue={d.def.kind === 'modulator' ? () => getSlot(d.uid)?.inst.modValue?.() ?? 0 : undefined}
+        modValue={
+          d.def.kind === 'modulator' || d.def.displays?.some((s) => s.type === 'signal')
+            ? () => getSlot(d.uid)?.inst.modValue?.() ?? 0
+            : undefined
+        }
       />
       {d.def.params.map(
         (p) =>
