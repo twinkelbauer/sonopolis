@@ -4,7 +4,7 @@ import { createDeduper, setFocusSize } from '../../core/listening'
 import { screenPosition } from '../../core/viewport'
 import { GATES, gateGain, voiceId } from '../gate'
 import { isChordTone, noteFor } from '../harmony'
-import { db, fixed, int, sec } from './format'
+import { db, fixed, int, pct, sec } from './format'
 import type { DeviceDef, ParamValue } from './types'
 
 const SCALES: Record<string, number[]> = {
@@ -46,6 +46,7 @@ export const signalBells: DeviceDef = {
     { type: 'knob', key: 'decay', label: 'Decay', min: 0.05, max: 6, default: 1.2, log: true, format: sec },
     { type: 'knob', key: 'harm', label: 'Harm', min: 0.5, max: 8, default: 3.01, format: fixed(2) },
     { type: 'knob', key: 'index', label: 'FM', min: 0, max: 30, default: 8, format: fixed(1) },
+    { type: 'knob', key: 'shine', label: 'Shine', min: 0, max: 1, default: 0, format: pct },
     { type: 'knob', key: 'volume', label: 'Volume', min: -48, max: 0, default: -12, format: db },
   ],
 
@@ -71,8 +72,9 @@ export const signalBells: DeviceDef = {
       synth.set({
         harmonicity: n('harm'),
         modulationIndex: n('index'),
-        envelope: { attack: 0.002, decay: n('decay'), sustain: 0, release: n('decay') },
-        modulationEnvelope: { attack: 0.002, decay: n('decay') * 0.6, sustain: 0, release: n('decay') },
+        // short release so a ring never outlives its decay by much
+        envelope: { attack: 0.002, decay: n('decay'), sustain: 0, release: n('decay') * 0.5 },
+        modulationEnvelope: { attack: 0.002, decay: n('decay') * 0.6, sustain: 0, release: n('decay') * 0.5 },
       })
       out.volume.rampTo(n('volume'), 0.05)
       setFocusSize(n('focus'))
@@ -101,7 +103,13 @@ export const signalBells: DeviceDef = {
         if (pos) panner.pan.setValueAtTime(Math.max(-1, Math.min(1, pos.x)), t)
         const midi = noteFor(voiceId(e.id), e.phase)
         const freq = Tone.Frequency(midi, 'midi').toFrequency()
-        if (e.phase === 'green') synth.triggerAttackRelease(freq, 0.05, t, (isChordTone(midi) ? 0.8 : 0.48) * gain)
+        if (e.phase === 'green') {
+          const vel = (isChordTone(midi) ? 0.9 : 0.55) * gain
+          synth.triggerAttackRelease(freq, 0.05, t, vel)
+          // Shine: octave sparkle on top, like the splash bling
+          const shine = v.shine as number
+          if (shine > 0) synth.triggerAttackRelease(freq * 2, 0.05, t + 0.008, vel * shine * 0.5)
+        }
         else pluck.triggerAttackRelease(freq, 0.1, t, 0.3 * gain)
         return
       }

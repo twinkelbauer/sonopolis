@@ -47,17 +47,17 @@ export const PRESETS: Preset[] = [
       {
         name: 'Pad',
         devices: [
-          { device: 'voicing', values: { harmony: 'follow', octave: 3, spread: 'open', attack: 4, release: 5, bright: 1000, volume: -22 } },
-          { device: 'reverb', values: { decay: 10, mix: 0.5 } },
+          { device: 'voicing', values: { harmony: 'follow', octave: 3, spread: 'open', attack: 3, release: 2.5, bright: 1000, volume: -25 } },
+          { device: 'reverb', values: { decay: 5, mix: 0.4 } },
         ],
       },
       { name: 'Overtones', volume: -6, devices: [{ device: 'overtones', values: { pitch: 73.4, partials: 8, shimmer: 0.1, volume: -22 } }] },
       {
         name: 'Lights',
         devices: [
-          { device: 'signal-bells', values: { harmony: 'follow', decay: 1.8, volume: -14 } },
-          { device: 'delay', values: { mode: 'ping-pong', sync: '4n.', feedback: 0.35, mix: 0.25 } },
-          roomVerb,
+          { device: 'signal-bells', values: { harmony: 'follow', decay: 1.1, index: 10, shine: 0.5, volume: -8 } },
+          { device: 'delay', values: { mode: 'ping-pong', sync: '8n.', feedback: 0.22, mix: 0.18 } },
+          { device: 'reverb', values: { decay: 3, mix: 0.3 } },
         ],
       },
       { name: 'Bass', devices: [{ device: 'signal-bass', values: { volume: -16 } }] },

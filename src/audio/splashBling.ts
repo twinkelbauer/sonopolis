@@ -8,15 +8,15 @@ import { pentatonic, ROOT } from './harmony'
 let bling: { synth: Tone.PolySynth<Tone.FMSynth>; panner: Tone.Panner } | null = null
 
 function build() {
-  const reverb = new Tone.Reverb({ decay: 9, preDelay: 0.03, wet: 0.55 })
-  const delay = new Tone.PingPongDelay({ delayTime: '8n.', feedback: 0.35, wet: 0.25 })
+  const reverb = new Tone.Reverb({ decay: 4.5, preDelay: 0.03, wet: 0.5 })
+  const delay = new Tone.PingPongDelay({ delayTime: '8n.', feedback: 0.25, wet: 0.22 })
   const panner = new Tone.Panner(0)
   const synth = new Tone.PolySynth(Tone.FMSynth, {
     harmonicity: 3.01,
     modulationIndex: 9,
     oscillator: { type: 'sine' },
     modulation: { type: 'sine' },
-    envelope: { attack: 0.002, decay: 2.2, sustain: 0, release: 2.5 },
+    envelope: { attack: 0.002, decay: 1.4, sustain: 0, release: 0.8 },
     modulationEnvelope: { attack: 0.002, decay: 0.5, sustain: 0, release: 0.5 },
     volume: -14,
   })
