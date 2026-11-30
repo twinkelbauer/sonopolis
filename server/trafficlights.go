@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log"
 	"net/url"
+	"strings"
 	"sync"
 	"time"
 
@@ -29,6 +30,20 @@ const tldTopic = "v1.1/Observations?$select=phenomenonTime,result&$expand=Datast
 
 func lightID(datastreamID int64) string { return fmt.Sprintf("tl_%d", datastreamID) }
 
+// laneKind maps TLD laneType values (e.g. "KFZ/Radfahrer", "Fußgänger") to the frontend's SignalKind.
+func laneKind(laneType string) string {
+	switch {
+	case strings.Contains(laneType, "Fußgänger"):
+		return "pedestrian"
+	case strings.Contains(laneType, "KFZ"), strings.Contains(laneType, "Bus"):
+		return "car"
+	case strings.Contains(laneType, "Radfahrer"):
+		return "bike"
+	default:
+		return "other"
+	}
+}
+
 // lastSeen buffers states for lights not registered yet (MQTT starts before the geometry load finishes).
 var lastSeen sync.Map // id -> Point (only Value and UpdatedAt are used)
 
@@ -36,13 +51,16 @@ var lastSeen sync.Map // id -> Point (only Value and UpdatedAt are used)
 func loadTrafficLights(ctx context.Context, s *Store) error {
 	q := url.Values{
 		"$top":    {"1000"},
-		"$select": {"@iot.id"},
+		"$select": {"@iot.id,properties"},
 		"$expand": {"Locations($select=location),Datastreams($filter=properties/layerName eq 'primary_signal';$select=@iot.id)"},
 	}
 	n, noGeom := 0, 0
 	now := time.Now().UTC()
 	err := fetchAll(ctx, tldHTTP, "/Things", q, func(raw json.RawMessage) error {
 		var things []struct {
+			Properties struct {
+				LaneType string `json:"laneType"`
+			} `json:"properties"`
 			Locations   []Location `json:"Locations"`
 			Datastreams []struct {
 				ID int64 `json:"@iot.id"`
@@ -66,7 +84,7 @@ func loadTrafficLights(ctx context.Context, s *Store) error {
 				if _, exists := s.Get(id); exists {
 					continue // keep live state on reload
 				}
-				p := Point{ID: id, Lat: lat, Lon: lon, Value: stateUnknown, Label: labelTrafficLight, UpdatedAt: now}
+				p := Point{ID: id, Lat: lat, Lon: lon, Value: stateUnknown, Label: labelTrafficLight, Kind: laneKind(t.Properties.LaneType), UpdatedAt: now}
 				if seen, ok := lastSeen.LoadAndDelete(id); ok {
 					p.Value, p.UpdatedAt = seen.(Point).Value, seen.(Point).UpdatedAt
 				}

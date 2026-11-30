@@ -33,7 +33,7 @@ Measured 2026-11-30 evening: inner-city viewport ≈ 1.5k lights, ~3 phase chang
 
 | label | source | one point per | `value` | `updatedAt` |
 | --- | --- | --- | --- | --- |
-| `traffic lights` | TLD MQTT firehose `tcp://tld.iot.hamburg.de:1883`, geometry from `https://tld.iot.hamburg.de/v1.1` | `primary_signal` datastream (~20k lane connections), id `tl_<datastreamId>`, at the lane's centroid | signal state: 0 dark, 1 red, 2 amber, 3 green, 4 red-amber, 5 amber-flashing, 6 green-flashing, 9 unknown | time of last phase change |
+| `traffic lights` | TLD MQTT firehose `tcp://tld.iot.hamburg.de:1883`, geometry from `https://tld.iot.hamburg.de/v1.1` | `primary_signal` datastream (~20k lane connections), id `tl_<datastreamId>`, at the lane's centroid, `kind` from the Thing's `laneType` (Fußgänger → pedestrian, KFZ/Bus → car, Radfahrer → bike) | signal state: 0 dark, 1 red, 2 amber, 3 green, 4 red-amber, 5 amber-flashing, 6 green-flashing, 9 unknown | time of last phase change |
 | `cars` | `https://iot.hamburg.de/v1.1`, `Anzahl_Kfz_Zaehlstelle_5-Min`, polled every 5 min | counting station (~830), id `car_<datastreamId>` | vehicles in the latest 5-min interval | end of that interval |
 
 Points created through `POST /points` get ids `p_<hex>` and live next to the ingested ones (lost on restart).

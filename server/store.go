@@ -22,6 +22,7 @@ type Point struct {
 	Lon       float64   `json:"lon"`
 	Value     float64   `json:"value"`
 	Label     string    `json:"label"`
+	Kind      string    `json:"kind,omitempty"`
 	UpdatedAt time.Time `json:"updatedAt"`
 }
 

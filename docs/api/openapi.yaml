@@ -166,6 +166,11 @@ components:
               type: string
               readOnly: true
               example: p_01J9Z3
+            kind:
+              type: string
+              enum: [car, bike, pedestrian, other]
+              readOnly: true
+              description: Traffic lights only, from the lane's TLD laneType. Omitted for other labels.
             updatedAt:
               type: string
               format: date-time
