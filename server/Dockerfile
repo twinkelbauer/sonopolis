@@ -1,13 +1,13 @@
-# Go backend (docs/api/openapi.yaml). Static binary on distroless, runs as non-root.
-FROM golang:1.26-alpine AS build
+# Go backend (docs/api/openapi.yaml). Static binary on a hardened Chainguard image, runs as non-root.
+FROM cgr.dev/chainguard/go:latest AS build
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
 COPY . .
 RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/server .
 
-# distroless/static ships CA certs (needed for the HTTPS data sources) and a nonroot user.
-FROM gcr.io/distroless/static-debian12:nonroot
+# chainguard/static: no shell, no package manager, ships CA certs (needed for the HTTPS data sources), nonroot user.
+FROM cgr.dev/chainguard/static:latest
 COPY --from=build /out/server /server
 ENV PORT=8080
 EXPOSE 8080

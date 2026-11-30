@@ -4,7 +4,10 @@
 # Rootless-friendly: no privileged ports, no extra capabilities, containers run as non-root.
 services:
   app:
-    build: .
+    # pull: always rebuild on the newest hardened base image (Chainguard ships CVE fixes daily).
+    build:
+      context: .
+      pull: true
     image: sonopolis-app
     ports:
       - "${PORT:-5173}:5173"
@@ -12,8 +15,11 @@ services:
       - server
     restart: unless-stopped
     read_only: true
+    # Chainguard nginx writes its pid to /run and request buffers to /var/lib/nginx/tmp.
     tmpfs:
       - /tmp
+      - /run
+      - /var/lib/nginx/tmp
     cap_drop:
       - ALL
     security_opt:
@@ -21,7 +27,9 @@ services:
 
   # Go backend (server/): API from docs/api/openapi.yaml, filled with live Hamburg data on startup.
   server:
-    build: ./server
+    build:
+      context: ./server
+      pull: true
     image: sonopolis-server
     ports:
       - "8080:8080"
