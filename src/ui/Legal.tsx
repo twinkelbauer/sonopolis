@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 
-const REPO_URL = 'https://github.com/twinkelbauer/sonopolis'
+const REPO_URL = 'https://github.com/twinkelbauer/streetlight-symphony'
 
 // Angaben gemäß § 5 DDG. Fill in real contact data before relying on this.
 const OPERATOR = {
