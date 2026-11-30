@@ -47,6 +47,7 @@ export const stepSequencer: DeviceDef = {
   id: 'step-sequencer',
   name: 'Step Sequencer',
   description: '16 steps on the global clock, with its own synth',
+  kind: 'source',
   params: [
     { type: 'steps', key: 'pattern', label: 'Steps', default: 'x...x...x...x...' },
     { type: 'select', key: 'sound', label: 'Sound', options: SOUNDS, default: 'pluck' },
