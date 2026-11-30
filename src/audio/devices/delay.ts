@@ -6,8 +6,8 @@ const MODES = ['mono', 'ping-pong'] as const
 const TIMES = ['16n', '8n', '8n.', '8t', '4n', '4n.', '2n', 'free'] as const
 
 /**
- * Echo with tempo-synced or free time. Both delay lines run fully wet in parallel;
- * the mode crossfades between them and the dry signal is mixed outside.
+ * Echo with tempo-synced or free time. Two fully wet delay lines (mono, ping-pong); the mode
+ * crossfades between them, only the active one gets input, and the dry signal is mixed outside.
  */
 export const delay: DeviceDef = {
   id: 'delay',
@@ -35,12 +35,17 @@ export const delay: DeviceDef = {
     input.connect(dry)
     dry.connect(out)
     input.connect(damp)
-    damp.fan(mono, pp)
     mono.chain(monoGain, out)
     pp.chain(ppGain, out)
 
     const v: Record<string, ParamValue> = { ...initial }
     const ramp = 0.05
+    const line = (mode: ParamValue) => (mode === 'mono' ? mono : pp)
+    // Only the active line gets input; the other idles on silence after the crossfade (ping-pong
+    // alone is two delay lines, so feeding both all the time doubled the work).
+    let active = v.mode
+    damp.connect(line(active))
+    let idleTimer: ReturnType<typeof setTimeout> | undefined
 
     function apply() {
       const n = (k: string) => v[k] as number
@@ -54,6 +59,13 @@ export const delay: DeviceDef = {
       dry.gain.rampTo(1 - mix, ramp)
       monoGain.gain.rampTo(v.mode === 'mono' ? mix : 0, ramp)
       ppGain.gain.rampTo(v.mode === 'ping-pong' ? mix : 0, ramp)
+      if (v.mode !== active) {
+        const old = line(active)
+        active = v.mode
+        damp.connect(line(active))
+        clearTimeout(idleTimer)
+        idleTimer = setTimeout(() => damp.disconnect(old), ramp * 1000 + 50)
+      }
     }
 
     apply()
@@ -66,6 +78,7 @@ export const delay: DeviceDef = {
         apply()
       },
       dispose() {
+        clearTimeout(idleTimer)
         ;[input, out, dry, damp, mono, pp, monoGain, ppGain].forEach((node) => node.dispose())
       },
     }
