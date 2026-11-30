@@ -1,6 +1,6 @@
 ---
 name: map-visuals
-description: How to add or tweak visuals on the Sonopolis map quickly (deck.gl 9 layers inside MapLibre, WebGL). Use whenever the task touches src/visuals/, adds a map layer or effect (glow, pulse, beam, trail, heatmap, arcs, particles), changes how data or signals look on the map, mentions deck.gl, WebGL, shaders, three.js or "make it look nicer".
+description: How to add or tweak Sonopolis visuals quickly. Map effects are deck.gl 9 layers inside MapLibre (WebGL); full-screen UI effects use the three.js ShaderCanvas in src/ui/fx. Use whenever the task touches src/visuals/ or src/ui/fx/, adds a map layer or effect (glow, pulse, beam, trail, heatmap, arcs, particles), a shader, splash or overlay effect, changes how data or signals look, mentions deck.gl, WebGL, GLSL, shaders, three.js or "make it look nicer".
 ---
 
 # Map visuals (deck.gl on MapLibre)
@@ -75,9 +75,17 @@ SoftScatter.layerName = 'SoftScatter'
 
 Hooks: `vs:DECKGL_FILTER_SIZE`, `vs:DECKGL_FILTER_COLOR`, `fs:DECKGL_FILTER_COLOR`. Custom uniforms in deck.gl 9 need a shader module with `uniformTypes`; avoid that unless it's really needed and drive values through accessors instead.
 
-## three.js
+## three.js (UI effects, not the map)
 
-Not in the project. Don't add it for something deck.gl can do. Needed only for things like meshes, GLTF models or custom post-processing; then use a MapLibre custom layer (`map.addLayer({ type: 'custom', render(gl, matrix) {...} })`) sharing the map's GL context, sync the camera from `matrix`, and call `renderer.resetState()` each frame so it doesn't break deck.gl's GL state. A separate full-screen canvas is easier but won't stay locked to the map.
+three.js is installed (plain three, no React Three Fiber) and used in `src/ui/fx/` for full-screen shader effects that aren't tied to map coordinates (splash screen, transitions, overlays). Full guide: `docs/frontend-effects.md`. Pick the tool by what the effect is anchored to:
+
+| Effect | Use |
+|---|---|
+| Anything at a map position (glow, beams, arcs, heatmaps) | deck.gl layer in `src/visuals/layers/` (this skill) |
+| Full-screen backgrounds, splash, transitions, overlays | `ShaderCanvas` + a fragment shader in `src/ui/fx/<name>.ts` (`uTime`, `uRes`, `uMouse` built in; write premultiplied color; animate uniforms in `onFrame`, not React state) |
+| Text, buttons, small UI motion | CSS keyframes in `src/ui/styles.css` |
+
+`src/ui/` belongs to a teammate; follow their guide there. Don't put a three.js canvas over the map for map-anchored things (it would need its own camera sync). If real 3D meshes on the map are ever needed, use a MapLibre custom layer (`map.addLayer({ type: 'custom', render(gl, matrix) {...} })`) sharing the map's GL context, sync the camera from `matrix`, and call `renderer.resetState()` each frame so it doesn't break deck.gl's GL state. Map-wide post-processing (bloom etc.) goes through deck.gl `PostProcessEffect`, not three. Each `ShaderCanvas` costs one WebGL context (browsers allow about 16) and full-screen pixel cost, so don't stack them.
 
 ## Don't
 
