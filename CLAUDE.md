@@ -4,7 +4,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Context
 
-Sonopolis is a hackathon project built by a team of 4 people working in parallel. Speed beats ceremony. The codebase is just starting; there is no build, lint, or test setup yet. Update this file once a stack is chosen.
+Sonopolis is a hackathon project built by a team of 4 people working in parallel. Speed beats ceremony. Stack: Vite 5 + React 18 + TypeScript, three.js via React Three Fiber, Tone.js for audio, leva for debug controls.
+
+Commands: `npm run dev`, `npm run typecheck` (run before every push), `npm run build`.
 
 ## No tests
 
@@ -12,6 +14,9 @@ Do not write tests (unit, integration, e2e) or add test frameworks. Speed is the
 
 ## Repository layout
 
+- `src/core/`: shared signal bus contract. All signals are numbers 0..1. Teams communicate only through it.
+- `src/data/`, `src/audio/`, `src/visuals/`, `src/ui/`: one area per teammate. Stay inside the area you're working on. Each has a README with its entry point and extension pattern.
+- Add new voices or layers via the folder's own `index` file, not `App.tsx`.
 - `docs/`: project documentation.
 - `docs/planning/`: hackathon planning (ideas, scope, task splits, decisions). Check here first for what is being built and who owns what; record new decisions here.
 
