@@ -1,6 +1,7 @@
 import { IconLayer, ScatterplotLayer } from '@deck.gl/layers'
 import type { TrafficSignal } from '../../core/traffic'
 import { ADDITIVE, phaseRgb, type DeckLayerFactory } from '../map/deck'
+import { closeUpMix } from '../three/closeUp'
 
 /**
  * Traffic lights: a soft additive glow sprite (grows and brightens on each phase change)
@@ -30,6 +31,9 @@ export const GLOW_MAPPING = { glow: { x: 0, y: 0, width: 128, height: 128, mask:
 const zoomScale = (zoom: number) => Math.min(1.6, Math.max(0.35, (zoom - 11) / 4))
 
 export const Signals: DeckLayerFactory = (ctx) => {
+  // Zoomed in, the three.js close-up glow (three/SignalGlowLayer.ts) takes over.
+  const keep = 1 - closeUpMix(ctx.zoom)
+  if (keep <= 0) return null
   const s = zoomScale(ctx.zoom) * ctx.glowScale
   const pos = (d: TrafficSignal) => [d.lon, d.lat] as [number, number]
 
@@ -43,7 +47,7 @@ export const Signals: DeckLayerFactory = (ctx) => {
       getPosition: pos,
       sizeUnits: 'pixels',
       getSize: (d) => (22 + 90 * ctx.pulse(d.id)) * s,
-      getColor: (d) => [...phaseRgb(d.phase), 70 + 185 * ctx.pulse(d.id)],
+      getColor: (d) => [...phaseRgb(d.phase), (70 + 185 * ctx.pulse(d.id)) * keep],
       billboard: true,
       parameters: ADDITIVE,
       updateTriggers: { getSize: ctx.frame, getColor: ctx.frame },
@@ -54,8 +58,8 @@ export const Signals: DeckLayerFactory = (ctx) => {
       getPosition: pos,
       radiusUnits: 'pixels',
       getRadius: (d) => (2.5 + 2 * ctx.pulse(d.id)) * s,
-      getFillColor: (d) => [...phaseRgb(d.phase), 240],
-      updateTriggers: { getRadius: ctx.frame, getFillColor: ctx.phaseVersion },
+      getFillColor: (d) => [...phaseRgb(d.phase), 240 * keep],
+      updateTriggers: { getRadius: ctx.frame, getFillColor: [ctx.phaseVersion, keep] },
     }),
   ]
 }
