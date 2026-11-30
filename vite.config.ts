@@ -18,6 +18,7 @@ const VENDOR_CHUNKS: Record<string, string[]> = {
   deck: ['@deck.gl', '@luma.gl', '@loaders.gl', '@math.gl', '@probe.gl'],
   three: ['three'],
   tone: ['tone', 'standardized-audio-context'],
+  faust: ['@grame/faustwasm'],
   react: ['react', 'react-dom', 'scheduler', 'zustand'],
   leva: ['leva', '@radix-ui', '@stitches', '@use-gesture'],
 }

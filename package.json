@@ -13,6 +13,7 @@
     "start:docker": "$(command -v docker || command -v podman) compose up --build -d",
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
+    "faust": "node scripts/faust-build.mjs",
     "preview": "vite preview",
     "prepare": "git config core.hooksPath .githooks || true"
   },
@@ -31,6 +32,7 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@grame/faustwasm": "^0.23.2",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
