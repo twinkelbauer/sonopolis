@@ -14,6 +14,7 @@ const WS_URL = BACKEND_WS_URL
 const LABEL = 'traffic lights'
 const PAD = 0.25 // subscribe slightly beyond the viewport so lights at the edge are already known
 const RESUBSCRIBE_DEBOUNCE_MS = 300
+const STATE_UNKNOWN = 9 // TLD: no state reported
 
 interface Point {
   id: string
@@ -78,7 +79,8 @@ export function startBackendTraffic() {
   const subscribe = () => {
     const { bounds } = viewport.getState()
     if (!ws || ws.readyState !== WebSocket.OPEN || !bounds) return
-    ws.send(JSON.stringify({ type: 'subscribe', labels: [LABEL], bbox: paddedBBox(bounds) }))
+    // excludeValues: the server skips never-reporting lanes (state 9), which we would drop anyway.
+    ws.send(JSON.stringify({ type: 'subscribe', labels: [LABEL], bbox: paddedBBox(bounds), excludeValues: [STATE_UNKNOWN] }))
   }
 
   const connect = () => {

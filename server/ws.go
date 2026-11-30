@@ -13,8 +13,9 @@ import (
 
 // WebSocket protocol (documented in docs/api/openapi.yaml under /ws):
 //
-//	client → server  {"type":"subscribe","labels":["traffic lights"],"bbox":[minLon,minLat,maxLon,maxLat]}
-//	                 Both fields optional (omitted = everything). Send again whenever the viewport changes;
+//	client → server  {"type":"subscribe","labels":["traffic lights"],"bbox":[minLon,minLat,maxLon,maxLat],"excludeValues":[9]}
+//	                 All filter fields optional (omitted = everything). excludeValues skips points whose
+//	                 current value is listed (e.g. 9 = traffic light that never reports). Send again whenever the viewport changes;
 //	                 each subscribe replaces the previous filter and is answered with a fresh snapshot.
 //	server → client  {"type":"snapshot","points":[Point...]}            all points matching the filter
 //	                 {"type":"update","point":Point,"prev":number|null} a point's value changed (prev null = new point)
@@ -23,18 +24,28 @@ import (
 // Nothing is sent before the first subscribe. Slow clients that fall too far behind are disconnected.
 
 type subscribeMsg struct {
-	Type   string    `json:"type"`
-	Labels []string  `json:"labels"`
-	BBox   []float64 `json:"bbox"`
+	Type          string    `json:"type"`
+	Labels        []string  `json:"labels"`
+	BBox          []float64 `json:"bbox"`
+	ExcludeValues []float64 `json:"excludeValues"`
 }
 
 type wsFilter struct {
-	labels map[string]bool // nil = all
-	bbox   *BBox           // nil = everywhere
+	labels  map[string]bool // nil = all
+	bbox    *BBox           // nil = everywhere
+	exclude []float64       // values to skip
 }
 
 func (f *wsFilter) match(p *Point) bool {
-	return (f.labels == nil || f.labels[p.Label]) && f.bbox.contains(p)
+	if f.labels != nil && !f.labels[p.Label] {
+		return false
+	}
+	for _, v := range f.exclude {
+		if p.Value == v {
+			return false
+		}
+	}
+	return f.bbox.contains(p)
 }
 
 type wsClient struct {
@@ -106,7 +117,11 @@ func (h *Hub) remove(cl *wsClient) {
 }
 
 func (h *Hub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	conn, err := websocket.Accept(w, r, &websocket.AcceptOptions{InsecureSkipVerify: true}) // any origin, like CORS
+	conn, err := websocket.Accept(w, r, &websocket.AcceptOptions{
+		InsecureSkipVerify: true, // any origin, like CORS
+		// permessage-deflate: snapshots are big, repetitive JSON; the shared window also shrinks small updates.
+		CompressionMode: websocket.CompressionContextTakeover,
+	})
 	if err != nil {
 		log.Printf("[ws] accept from %s: %v", r.RemoteAddr, err)
 		return
@@ -174,7 +189,7 @@ func (h *Hub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			h.sendTo(cl, map[string]string{"type": "error", "message": `expected {"type":"subscribe",...}`})
 			continue
 		}
-		f := &wsFilter{}
+		f := &wsFilter{exclude: m.ExcludeValues}
 		if len(m.Labels) > 0 {
 			f.labels = map[string]bool{}
 			for _, l := range m.Labels {
@@ -198,14 +213,7 @@ func (h *Hub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Hub) filtered(f *wsFilter) []Point {
-	all := h.store.List("", f.bbox, 0)
-	out := all[:0]
-	for i := range all {
-		if f.labels == nil || f.labels[all[i].Label] {
-			out = append(out, all[i])
-		}
-	}
-	return out
+	return h.store.Filter(f.match)
 }
 
 // queue must be called with h.mu held (read or write).

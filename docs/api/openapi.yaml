@@ -110,6 +110,8 @@ paths:
         - `DeleteMessage`: a point was removed.
         - `ErrorMessage`: the last client message was invalid.
 
+        Messages are permessage-deflate compressed when the client offers it (browsers do).
+
         Updates are only sent when `value` changes, so for traffic lights each update is one
         phase change. Clients that cannot keep up are disconnected; reconnect and resubscribe.
       responses:
@@ -202,6 +204,13 @@ components:
           maxItems: 4
           description: "[minLon, minLat, maxLon, maxLat]. Omit for everywhere."
           example: [9.98, 53.54, 10.01, 53.56]
+        excludeValues:
+          type: array
+          items: { type: number }
+          description: >-
+            Skip points whose current value is in this list, in snapshots and updates.
+            E.g. [9] drops traffic lights in the unknown state (most lanes never report).
+          example: [9]
     SnapshotMessage:
       type: object
       required: [type, points]

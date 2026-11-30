@@ -18,7 +18,7 @@ WebSocket, protocol in the spec under `/ws`. Short version:
 
 ```js
 const ws = new WebSocket('ws://localhost:8080/ws')
-ws.onopen = () => ws.send(JSON.stringify({ type: 'subscribe', labels: ['traffic lights'], bbox: [minLon, minLat, maxLon, maxLat] }))
+ws.onopen = () => ws.send(JSON.stringify({ type: 'subscribe', labels: ['traffic lights'], bbox: [minLon, minLat, maxLon, maxLat], excludeValues: [9] }))
 ws.onmessage = (e) => {
   const m = JSON.parse(e.data)
   if (m.type === 'snapshot') { /* m.points: all matching points */ }

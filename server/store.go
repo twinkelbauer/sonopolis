@@ -164,6 +164,19 @@ func (s *Store) List(label string, bbox *BBox, limit int) []Point {
 	return out
 }
 
+// Filter returns all points matching keep, unsorted (cheaper than List for WebSocket snapshots).
+func (s *Store) Filter(keep func(*Point) bool) []Point {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	out := make([]Point, 0, 64)
+	for _, p := range s.points {
+		if keep(p) {
+			out = append(out, *p)
+		}
+	}
+	return out
+}
+
 func (s *Store) Labels() []string {
 	s.mu.RLock()
 	seen := map[string]struct{}{}
