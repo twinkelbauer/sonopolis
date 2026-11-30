@@ -1,4 +1,4 @@
-import { emitPhaseChange, setTrafficSignals, type Phase, type TrafficSignal } from '../../core/traffic'
+import { emitPhaseChange, getSignalById, setTrafficSignals, type Phase, type TrafficSignal } from '../../core/traffic'
 import { viewport, type Bounds } from '../../core/viewport'
 
 /**
@@ -83,12 +83,15 @@ export function startBackendTraffic() {
       const m = JSON.parse(e.data) as ServerMessage
       switch (m.type) {
         case 'snapshot':
-          setTrafficSignals(m.points.map(toSignal))
+          // Most TLD lanes never report (state 9). Showing them buries the live ones under grey dots,
+          // so only lights with a real state are registered; silent ones join on their first change.
+          setTrafficSignals(m.points.filter((p) => decodePhase(p.value) !== 'unknown').map(toSignal))
           break
         case 'update': {
-          if (m.prev === null) {
+          if (decodePhase(m.point.value) === 'unknown') break
+          if (!getSignalById(m.point.id)) {
             setTrafficSignals([toSignal(m.point)])
-            break
+            if (m.prev === null) break
           }
           emitPhaseChange({
             id: m.point.id,
