@@ -3,8 +3,11 @@ import type { Phase } from '../../core/traffic'
 /** CARTO Dark Matter. Free, no key, attribution required (rendered by MapLibre's attribution control). */
 export const BASEMAP_STYLE = 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json'
 
-/** Hamburg Rathaus, inside TLD coverage. */
-export const INITIAL_VIEW = { longitude: 9.9937, latitude: 53.5503, zoom: 15 }
+/**
+ * Wandsbek (Wandsbeker Chaussee): the densest cluster of live TLD signals (~500 reporting lanes at z15).
+ * The inner city around the Rathaus looks central but only ~2 lights there actually report.
+ */
+export const INITIAL_VIEW = { longitude: 10.07, latitude: 53.576, zoom: 15 }
 
 /** On enter the map starts this much zoomed out and eases in to INITIAL_VIEW, in sync with the splash exit. */
 export const ENTER_ZOOM_OFFSET = 0.6

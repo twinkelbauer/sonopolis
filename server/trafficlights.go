@@ -85,8 +85,8 @@ func loadTrafficLights(ctx context.Context, s *Store) error {
 func streamTrafficLights(s *Store) mqtt.Client {
 	handler := func(_ mqtt.Client, m mqtt.Message) {
 		var obs struct {
-			PhenomenonTime string  `json:"phenomenonTime"`
-			Result         float64 `json:"result"`
+			PhenomenonTime string          `json:"phenomenonTime"`
+			Result         json.RawMessage `json:"result"` // number for signals, bool for detectors
 			Datastream     struct {
 				ID         int64 `json:"@iot.id"`
 				Properties struct {
@@ -101,14 +101,19 @@ func streamTrafficLights(s *Store) mqtt.Client {
 		if obs.Datastream.Properties.LayerName != "primary_signal" {
 			return
 		}
+		var result float64
+		if err := json.Unmarshal(obs.Result, &result); err != nil {
+			mqttErrs.report("bad primary_signal result on datastream %d: %s", obs.Datastream.ID, obs.Result)
+			return
+		}
 		at, err := time.Parse(time.RFC3339, obs.PhenomenonTime)
 		if err != nil {
 			mqttErrs.report("bad phenomenonTime %q on datastream %d: %v", obs.PhenomenonTime, obs.Datastream.ID, err)
 			at = time.Now().UTC()
 		}
 		id := lightID(obs.Datastream.ID)
-		if !s.SetValue(id, obs.Result, at) {
-			lastSeen.Store(id, Point{Value: obs.Result, UpdatedAt: at})
+		if !s.SetValue(id, result, at) {
+			lastSeen.Store(id, Point{Value: result, UpdatedAt: at})
 		}
 	}
 
