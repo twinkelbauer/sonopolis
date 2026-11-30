@@ -40,6 +40,7 @@
 .clock-beat.on { background: #ffb21d; box-shadow: 0 0 5px #ffb21d; }
 .clock-play { background: #1d2027; color: #e7ebf2; border: 1px solid #3d4350; border-radius: 2px; font-size: 10px; width: 22px; height: 18px; padding: 0; cursor: pointer; }
 .clock-play:hover { border-color: #ffb21d; }
+.rack-preset { margin-left: 8px; background: #1b1e24; color: #e7ebf2; border: 1px solid #3d4350; border-radius: 2px; font: inherit; padding: 1px 3px; cursor: pointer; }
 .clock-bpm { width: 44px; background: #1b1e24; color: #e7ebf2; border: 1px solid #3d4350; border-radius: 2px; font: inherit; padding: 1px 3px; }
 
 .device-steps { padding: 6px 8px 0; }

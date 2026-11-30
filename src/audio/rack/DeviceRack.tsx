@@ -1,4 +1,7 @@
 import { useEffect, useState } from 'react'
+import * as Tone from 'tone'
+import { setBpm, startClock } from '../clock'
+import { DEVICES } from '../devices'
 import type { DeviceDef, ParamValue } from '../devices/types'
 import { modulation, startLearn, unmap, useModulation, type Mapping } from '../modulation/mappings'
 import { Chain, type RackDevice, type RackOps } from './Chain'
@@ -6,6 +9,7 @@ import { ClockControls } from './ClockControls'
 import { createTaps } from './Displays'
 import * as graph from './graph'
 import { isSilenced, Mixer, type MixTrack } from './Mixer'
+import { PRESETS, type Preset } from './presets'
 import './rack.css'
 
 type Chains = Record<string, RackDevice[]>
@@ -133,9 +137,9 @@ export function DeviceRack() {
 
   // --- devices ---
 
-  async function add(chain: string, def: DeviceDef) {
+  async function add(chain: string, def: DeviceDef, overrides: Record<string, ParamValue> = {}) {
     const uid = nextUid++
-    const values = Object.fromEntries(def.params.map((p) => [p.key, p.default]))
+    const values = { ...Object.fromEntries(def.params.map((p) => [p.key, p.default])), ...overrides }
     const taps = createTaps()
     setChains((cs) => ({ ...cs, [chain]: [...(cs[chain] ?? []), { uid, def, values, on: true, taps }] }))
     graph.appendToChain(chain, uid)
@@ -144,6 +148,42 @@ export function DeviceRack() {
       graph.addSlot(chain, uid, def, values, taps)
     } catch (e) {
       console.error(`[audio] failed to add device "${def.name}" (uid ${uid}) to chain ${chain}`, { values }, e)
+    }
+  }
+
+  /** Replace every track with the preset's tracks, then start the clock at its tempo. */
+  async function loadPreset(preset: Preset) {
+    startLearn(null)
+    tracks.forEach((t) => {
+      const key = graph.trackChain(t.id)
+      unmapDevices((chains[key] ?? []).map((d) => d.uid))
+      graph.disposeTrack(key)
+    })
+    const fresh = preset.tracks.map((pt) => ({ ...newTrack(nextTrackId++), name: pt.name, volume: pt.volume ?? 0 }))
+    setTracks(fresh)
+    setChains(Object.fromEntries(fresh.map((t) => [graph.trackChain(t.id), []])))
+    setActiveId(fresh[0].id)
+    setView('devices')
+
+    for (const [i, pt] of preset.tracks.entries()) {
+      for (const pd of pt.devices) {
+        const def = DEVICES.find((d) => d.id === pd.device)
+        if (!def) {
+          console.warn(`[audio] preset "${preset.name}": unknown device "${pd.device}"`)
+          continue
+        }
+        const unknown = Object.keys(pd.values ?? {}).filter((k) => !def.params.some((p) => p.key === k))
+        if (unknown.length) console.warn(`[audio] preset "${preset.name}": ${def.name} has no param ${unknown.join(', ')}`)
+        await add(graph.trackChain(fresh[i].id), def, pd.values)
+      }
+    }
+
+    setBpm(preset.bpm)
+    try {
+      await Tone.start()
+      startClock()
+    } catch (e) {
+      console.error('[audio] clock start failed', e)
     }
   }
 
@@ -246,6 +286,22 @@ export function DeviceRack() {
         <button className="rack-tab rack-tab-add" title="Add track" onClick={addTrack}>
           +
         </button>
+        <select
+          className="rack-preset"
+          value=""
+          title="Load a preset (replaces all tracks)"
+          onChange={(e) => {
+            const preset = PRESETS.find((p) => p.name === e.target.value)
+            if (preset) loadPreset(preset)
+          }}
+        >
+          <option value="">Preset…</option>
+          {PRESETS.map((p) => (
+            <option key={p.name} value={p.name}>
+              {p.name}
+            </option>
+          ))}
+        </select>
         <ClockControls />
       </div>
 
