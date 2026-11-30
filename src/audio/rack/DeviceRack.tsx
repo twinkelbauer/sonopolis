@@ -22,6 +22,7 @@ const FADE = 0.08
 export function DeviceRack() {
   const [devices, setDevices] = useState<RackDevice[]>([])
   const [menuOpen, setMenuOpen] = useState(false)
+  const [open, setOpen] = useState(false)
 
   async function add(def: DeviceDef) {
     setMenuOpen(false)
@@ -66,7 +67,16 @@ export function DeviceRack() {
   }
 
   return (
-    <div className="rack">
+    <div className={`rack ${open ? '' : 'rack-closed'}`}>
+      <button
+        className="rack-toggle"
+        onClick={() => {
+          setOpen((o) => !o)
+          setMenuOpen(false)
+        }}
+      >
+        {open ? '▾' : '▴'} Devices{devices.length > 0 && ` (${devices.length})`}
+      </button>
       <div className="rack-chain">
         {devices.map((d) => (
           <div key={d.uid} className={`device ${d.on ? '' : 'device-off'}`}>

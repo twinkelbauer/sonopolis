@@ -2,7 +2,15 @@
   position: fixed; left: 0; right: 0; bottom: 0; height: 168px;
   background: #16181d; border-top: 1px solid #2c3039;
   font: 11px/1.2 system-ui, sans-serif; color: #c9ced8; user-select: none;
+  transition: transform 0.2s ease;
 }
+.rack-closed { transform: translateY(100%); }
+.rack-toggle {
+  position: absolute; bottom: 100%; left: 12px; margin-bottom: -1px;
+  background: #16181d; color: #c9ced8; border: 1px solid #2c3039; border-bottom: none; border-radius: 4px 4px 0 0;
+  font: 600 11px/1 system-ui, sans-serif; letter-spacing: 0.03em; padding: 6px 12px; cursor: pointer;
+}
+.rack-toggle:hover { color: #ffb21d; }
 .rack-chain { display: flex; align-items: stretch; gap: 6px; height: 100%; padding: 8px; box-sizing: border-box; overflow-x: auto; }
 
 .device { display: flex; flex-direction: column; background: #262a32; border: 1px solid #343944; border-radius: 3px; flex: none; }
