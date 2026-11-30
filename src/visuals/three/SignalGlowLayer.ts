@@ -52,6 +52,7 @@ const FRAG = /* glsl */ `
   uniform float uTime;
   uniform float uFade;
   uniform float uStreak;
+  uniform float uIntensity;
   varying vec2 vUv;
   varying vec3 vColor;
   varying vec3 vPrev;
@@ -68,31 +69,31 @@ const FRAG = /* glsl */ `
     // Gentle per-light breathing so the scene never looks frozen.
     float breath = 0.88 + 0.12 * sin(uTime * 1.4 + vSeed * 6.2831);
 
-    float core = exp(-r * r * 90.0);
-    float halo = exp(-r * r * 9.0) * 0.55 + 0.18 / (1.0 + r * r * 80.0);
-    float flare = exp(-age * 2.2);
+    float core = exp(-r * r * 160.0);
+    float halo = exp(-r * r * 14.0) * 0.4 + 0.08 / (1.0 + r * r * 120.0);
+    float flare = exp(-age * 2.2) * 0.5;
     float ringR = 0.15 + age * 0.9;
     float ring = exp(-pow((r - ringR) * 14.0, 2.0)) * exp(-age * 2.6);
 
     float edge = smoothstep(1.0, 0.75, r);
-    float glow = (halo * breath * (1.0 + 1.6 * flare) + ring * 0.9) * edge;
-    vec3 rgb = col * glow + mix(col, vec3(1.0), 0.65) * core * (1.0 + flare);
+    float glow = (halo * breath * (1.0 + 1.6 * flare) + ring * 0.5) * edge;
+    vec3 rgb = col * glow + mix(col, vec3(1.0), 0.35) * core * (1.0 + flare);
 
     // Synthwave lens streaks: a hot thin horizontal line with a soft bloom, two faint
     // parallel scan lines, shimmer running outward, tips shifting to magenta and cyan.
     float ax = abs(vUv.x) / uStreak;
-    float len = 0.55 + 0.25 * breath + 0.7 * flare;
+    float len = 0.4 + 0.15 * breath + 0.4 * flare;
     float along = exp(-ax * 3.2 / len) * smoothstep(1.0, 0.8, ax);
     float y = vUv.y;
     float thin = exp(-y * y * 1400.0);
-    float bloom = exp(-y * y * 70.0) * 0.22;
-    float scan = (exp(-pow((abs(y) - 0.14) * 70.0, 2.0)) * 0.35) * exp(-ax * 7.0 / len);
+    float bloom = exp(-y * y * 90.0) * 0.1;
+    float scan = (exp(-pow((abs(y) - 0.14) * 70.0, 2.0)) * 0.15) * exp(-ax * 7.0 / len);
     float shimmer = 0.85 + 0.15 * sin(ax * 38.0 - uTime * 5.0 + vSeed * 6.2831);
-    float streak = (thin * 1.3 + bloom + scan) * along * shimmer;
+    float streak = (thin * 0.7 + bloom + scan) * along * shimmer;
     vec3 tip = mix(vec3(1.0, 0.18, 0.72), vec3(0.15, 0.9, 1.0), smoothstep(0.25, 0.8, ax));
     vec3 streakCol = mix(mix(col, vec3(1.0), 0.35 * thin), tip, 0.6 * smoothstep(0.05, 0.6, ax));
     rgb += streakCol * streak;
-    float a = uFade * vLevel;
+    float a = uFade * vLevel * uIntensity;
     gl_FragColor = vec4(rgb * a, 1.0);
   }
 `
@@ -111,6 +112,8 @@ export interface SignalGlowSettings {
   scale: number
   /** Horizontal streak length, in glow radii (1 = no streaks) */
   streak: number
+  /** Overall brightness multiplier */
+  intensity: number
 }
 
 export function createSignalGlowLayer(settings: SignalGlowSettings): CustomLayerInterface {
@@ -128,6 +131,7 @@ export function createSignalGlowLayer(settings: SignalGlowSettings): CustomLayer
     uStreak: { value: 4 },
     uTime: { value: 0 },
     uFade: { value: 0 },
+    uIntensity: { value: 0.35 },
   }
   const material = new THREE.ShaderMaterial({
     vertexShader: VERT,
@@ -255,10 +259,11 @@ export function createSignalGlowLayer(settings: SignalGlowSettings): CustomLayer
       const canvas = map.getCanvas()
       uniforms.uViewport.value.set(canvas.width, canvas.height)
       // Grows as you zoom in; device pixels so it looks the same on retina.
-      const px = Math.min(260, 46 * Math.pow(2, (zoom - 16) * 0.7)) * settings.scale * devicePixelRatio
+      const px = Math.min(120, 28 * Math.pow(2, (zoom - 16) * 0.45)) * settings.scale * devicePixelRatio
       uniforms.uSize.value = px
       uniforms.uTime.value = seconds()
       uniforms.uFade.value = fade
+      uniforms.uIntensity.value = settings.intensity
       uniforms.uStreak.value = Math.max(1, settings.streak)
 
       renderer.resetState()

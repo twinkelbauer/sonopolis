@@ -6,12 +6,14 @@ import { createSignalGlowLayer, type SignalGlowSettings } from './SignalGlowLaye
 /** Mounts the three.js close-up signal glow as a MapLibre custom layer on top of the map. */
 export function ThreeSignalGlow() {
   const { current: ref } = useMap()
-  const settings = useRef<SignalGlowSettings>({ scale: 1, streak: 4 }).current
-  const { closeUpGlow, streaks } = useControls('map', {
+  const settings = useRef<SignalGlowSettings>({ scale: 1, streak: 2.5, intensity: 0.35 }).current
+  const { closeUpGlow, glowIntensity, streaks } = useControls('map', {
     closeUpGlow: { value: 1, min: 0.3, max: 3, step: 0.05 },
-    streaks: { value: 4, min: 1, max: 10, step: 0.25 },
+    glowIntensity: { value: 0.35, min: 0, max: 1.5, step: 0.05 },
+    streaks: { value: 2.5, min: 1, max: 10, step: 0.25 },
   })
   settings.scale = closeUpGlow
+  settings.intensity = glowIntensity
   settings.streak = streaks
 
   useEffect(() => {
@@ -29,7 +31,7 @@ export function ThreeSignalGlow() {
     }
   }, [ref, settings])
 
-  useEffect(() => ref?.getMap().triggerRepaint(), [ref, closeUpGlow, streaks])
+  useEffect(() => ref?.getMap().triggerRepaint(), [ref, closeUpGlow, glowIntensity, streaks])
 
   return null
 }
