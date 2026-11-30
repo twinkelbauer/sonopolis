@@ -8,6 +8,8 @@ Sonopolis is a hackathon project built by a team of 4 people working in parallel
 
 Commands: `npm run dev`, `npm run typecheck` (run before every push), `npm run build`.
 
+Don't start the dev server (`npm run dev`) yourself. The human in the loop already has one running, so use that instance when you need to check a change.
+
 ## No tests
 
 Do not write tests (unit, integration, e2e) or add test frameworks. Speed is the priority. Verify changes by running the app instead.
