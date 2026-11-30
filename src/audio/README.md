@@ -25,7 +25,14 @@ Signal flow: `voices/* + rack devices → fx/chain.ts (filter → FeedbackDelay 
 ## Modulators: map data onto knobs
 
 - **Signal device** (`devices/signal.ts`, group "Modulators"): makes no sound, turns map data into a 0..1 control value and shows it as a scrolling trace. Audio from the left passes through. Processing: source → Lo/Hi (stretch a narrow range to 0..1) → Curve → Invert → Smooth. Decay shapes the envelope of trigger sources. Its power switch freezes the mapped knobs.
-- **Sources** (`modulation/sources.ts`): every signal-bus signal (`traffic`, `waterLevel`, …), `cars in view` (mean load of counting stations on screen), `cars city`, `lights green` (share of visible lights on green), `light activity` (visible phase changes per second), `light hit` (trigger: one envelope hit per visible green/red change). **New source:** add one entry to `SOURCES` (`level` returns 0..1, `trigger` returns a hit counter).
+- **Sources** (`modulation/sources.ts`), grouped by prefix in the menu. Almost all of them only look at what is on screen, so panning and zooming changes the sound:
+  - `map:` zoom, west → east and south → north position in Hamburg, lights in view, audible (0/1)
+  - `lights:` share of visible lights on green, red or amber, green share per kind (car, bike, walk), activity (changes per second)
+  - `lights: last …` sample and hold, jumps on every visible change: screen x, screen y, closeness to the center, a random value per light, and how long its previous phase lasted (60 s = 1)
+  - `lights: … hit` triggers (one envelope per change): any green/red, green only, red only, any change, per kind (car, bike, walk)
+  - `cars:` mean load in view, busiest station in view, contrast (spread of loads) in view, station nearest the screen center, number of stations in view, city mean
+  - `bus:` every signal-bus signal (`traffic`, `waterLevel`, …), `time: of day`
+  - **New source:** add one entry to `SOURCES` (`level` returns 0..1, `trigger` returns a hit counter).
 - **Map:** click "Map" on a Signal device, then click any knob in the rack (Esc cancels). The mapping starts at the knob's current position (signal 0) and sweeps to the top (signal 1). The two sliders per mapping row set those ends, so swapping them inverts the mapping. A mapped knob shows its range and live position in teal and can't be dragged. × removes the mapping and restores the knob's own value. A knob has at most one modulator: mapping it again replaces the old one.
 - **Code:** `modulation/mappings.ts` holds the mappings (zustand store, outside React) and a 30 Hz loop that calls `inst.set(key, value)` on the target device. Any device with knobs works without changes. A modulator device is `kind: 'modulator'` and exposes `modValue()`.
 - Device `set()` runs up to 30x/s on mapped knobs. Keep it cheap: ramp Tone params and don't rebuild nodes. Reverb Decay/Pre-delay only apply once they stop changing (debounced).
