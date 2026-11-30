@@ -12,15 +12,17 @@ import type { DeviceDef, ParamSpec, ParamValue } from './types'
 const BASE = 'https://raw.githubusercontent.com/ritchse/tidal-drum-machines/main/machines/RolandTR909/'
 
 const LANES = [
-  { key: 'bd', name: 'Bass drum', file: 'rolandtr909-bd/Bassdrum-01.wav', pattern: 'x...x...x...x...' },
-  { key: 'sd', name: 'Snare drum', file: 'rolandtr909-sd/sd01.wav', pattern: '................' },
-  { key: 'cp', name: 'Clap', file: 'rolandtr909-cp/cp01.wav', pattern: '....x.......x...' },
-  { key: 'hh', name: 'Closed hi-hat', file: 'rolandtr909-hh/hh01.wav', pattern: '..x...x...x...x.' },
-  { key: 'oh', name: 'Open hi-hat', file: 'rolandtr909-oh/oh01.wav', pattern: '................' },
-  { key: 'lt', name: 'Low tom', file: 'rolandtr909-lt/lt01.wav', pattern: '................' },
-  { key: 'rim', name: 'Rimshot', file: 'rolandtr909-rim/rs01.wav', pattern: '................' },
-  { key: 'rd', name: 'Ride cymbal', file: 'rolandtr909-rd/rd01.wav', pattern: '................' },
+  { key: 'bd', name: 'Bass drum', file: 'rolandtr909-bd/Bassdrum-01.wav', trim: -9, pattern: 'x...x...x...x...' },
+  { key: 'sd', name: 'Snare drum', file: 'rolandtr909-sd/sd01.wav', trim: -3, pattern: '................' },
+  { key: 'cp', name: 'Clap', file: 'rolandtr909-cp/cp01.wav', trim: 0, pattern: '....x.......x...' },
+  { key: 'hh', name: 'Closed hi-hat', file: 'rolandtr909-hh/hh01.wav', trim: 0, pattern: '..x...x...x...x.' },
+  { key: 'oh', name: 'Open hi-hat', file: 'rolandtr909-oh/oh01.wav', trim: 0, pattern: '................' },
+  { key: 'lt', name: 'Low tom', file: 'rolandtr909-lt/lt01.wav', trim: -5, pattern: '................' },
+  { key: 'rim', name: 'Rimshot', file: 'rolandtr909-rim/rs01.wav', trim: 0, pattern: '................' },
+  { key: 'rd', name: 'Ride cymbal', file: 'rolandtr909-rd/rd01.wav', trim: 0, pattern: '................' },
 ] as const
+// trim (dB): the samples are all peak-normalized, but the kick has ~14 dB more RMS than clap/hats,
+// so without it the kit is all low end and pumps the master limiter.
 
 const SOURCES = ['none', ...SIGNAL_NAMES] as const
 const STEPS = 16
@@ -41,6 +43,7 @@ export const drumKit: DeviceDef = {
   kind: 'source',
   params: [
     ...laneParams,
+    { type: 'knob', key: 'kick', label: 'Kick', min: -24, max: 6, default: 0, format: (v) => `${v.toFixed(1)} dB` },
     { type: 'knob', key: 'tune', label: 'Tune', min: 0.5, max: 2, default: 1, log: true, format: (v) => `${v.toFixed(2)}×` },
     { type: 'knob', key: 'length', label: 'Length', min: 1, max: STEPS, default: STEPS, format: (v) => `${Math.round(v)}` },
     { type: 'knob', key: 'prob', label: 'Chance', min: 0, max: 1, default: 1, format: (v) => `${Math.round(v * 100)} %` },
@@ -57,6 +60,13 @@ export const drumKit: DeviceDef = {
 
     const len = () => Math.max(1, Math.round(n('length')))
     const posAt = (step: number) => step % len()
+
+    function applyLevels() {
+      LANES.forEach((l) => {
+        if (players.has(l.key)) players.player(l.key).volume.value = l.trim + (l.key === 'bd' ? n('kick') : 0)
+      })
+    }
+    applyLevels()
 
     function applyTune() {
       LANES.forEach((l) => {
@@ -86,6 +96,7 @@ export const drumKit: DeviceDef = {
       set(key, value) {
         v[key] = value
         if (key === 'tune') applyTune()
+        if (key === 'kick') applyLevels()
         if (key === 'volume') out.volume.rampTo(value as number, 0.05)
       },
       dispose() {
