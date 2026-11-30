@@ -1,24 +1,53 @@
-import { useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
+import { ShaderCanvas } from './fx/ShaderCanvas'
+import { splashRingSpeed, splashRingsFrag } from './fx/splashRings'
+
+const TITLE = 'Sonopolis'
+const EXIT_MS = 1100
 
 /** Browsers only allow audio after a user gesture, hence the click-to-enter. */
 export function EnterScreen({ onEnter }: { onEnter: () => Promise<void> }) {
-  const [state, setState] = useState<'idle' | 'loading' | 'done'>('idle')
+  const [state, setState] = useState<'idle' | 'loading' | 'leaving' | 'done'>('idle')
+  const leavingSince = useRef<number | null>(null)
+  const uniforms = useMemo(() => ({ uBurst: { value: 0 }, uPhase: { value: 0 } }), [])
+
   if (state === 'done') return null
 
   return (
-    <div className="enter">
-      <h1>Sonopolis</h1>
-      <p>Hamburg, as sound.</p>
-      <button
-        disabled={state === 'loading'}
-        onClick={async () => {
-          setState('loading')
-          await onEnter()
-          setState('done')
+    <div className={`enter${state === 'leaving' ? ' enter--leaving' : ''}`}>
+      <ShaderCanvas
+        className="enter__fx"
+        fragmentShader={splashRingsFrag}
+        uniforms={uniforms}
+        onFrame={(u, dt) => {
+          if (leavingSince.current !== null) {
+            u.uBurst.value = Math.min(1, (performance.now() - leavingSince.current) / EXIT_MS)
+          }
+          u.uPhase.value += dt * splashRingSpeed(u.uBurst.value)
         }}
-      >
-        {state === 'loading' ? 'tuning in…' : 'enter'}
-      </button>
+      />
+      <div className="enter__content">
+        <h1 aria-label={TITLE}>
+          {[...TITLE].map((ch, i) => (
+            <span key={i} style={{ animationDelay: `${0.15 + i * 0.07}s, ${1.4 + i * 0.12}s` }}>
+              {ch}
+            </span>
+          ))}
+        </h1>
+        <p>Hamburg, as sound.</p>
+        <button
+          disabled={state !== 'idle'}
+          onClick={async () => {
+            setState('loading')
+            await onEnter()
+            leavingSince.current = performance.now()
+            setState('leaving')
+            setTimeout(() => setState('done'), EXIT_MS)
+          }}
+        >
+          <span>{state === 'idle' ? 'enter' : 'tuning in…'}</span>
+        </button>
+      </div>
     </div>
   )
 }
