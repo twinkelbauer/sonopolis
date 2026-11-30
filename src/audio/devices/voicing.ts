@@ -64,22 +64,32 @@ export const voicing: DeviceDef = {
     synth.chain(filter, out)
 
     const v: Record<string, ParamValue> = { ...initial }
+    const n = (k: string) => v[k] as number
     const ramp = 0.05
     let held: number[] = []
     let heldKey = ''
     let wave = ''
+    let envKey = ''
 
-    function apply() {
-      const n = (k: string) => v[k] as number
+    // Each knob touches only what it changes: synth.set() walks all 24 voices, so Bright and Volume
+    // (the ones presets map at 30 Hz) must ramp directly and never go through it.
+    function applyTimbre() {
       if (v.wave !== wave) {
         wave = v.wave as string
         synth.set({ oscillator: { type: `fat${wave}`, count: 3, spread: 18 } as Tone.OmniOscillatorOptions })
       }
-      synth.set({ envelope: { attack: n('attack'), decay: 0.5, sustain: 1, release: n('release') } })
+      const env = `${n('attack')},${n('release')}`
+      if (env !== envKey) {
+        envKey = env
+        synth.set({ envelope: { attack: n('attack'), decay: 0.5, sustain: 1, release: n('release') } })
+      }
+    }
+    function applyLevels() {
       filter.frequency.rampTo(n('bright'), ramp)
       out.volume.rampTo(n('volume'), ramp)
-
-      // re-voice only when the notes actually change
+    }
+    // re-voice only when the notes actually change
+    function revoice() {
       const notes = voice(v)
       const key = notes.join(',')
       if (key === heldKey) return
@@ -90,16 +100,20 @@ export const voicing: DeviceDef = {
       heldKey = key
     }
 
-    apply()
+    applyTimbre()
+    applyLevels()
+    revoice()
     const unsubHarmony = harmony.subscribe(() => {
-      if (v.harmony === 'follow') apply()
+      if (v.harmony === 'follow') revoice()
     })
 
     return {
       output: out,
       set(key, value) {
         v[key] = value
-        apply()
+        if (key === 'wave' || key === 'attack' || key === 'release') applyTimbre()
+        else if (key === 'bright' || key === 'volume') applyLevels()
+        else revoice()
       },
       dispose() {
         unsubHarmony()
