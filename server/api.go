@@ -9,8 +9,9 @@ import (
 )
 
 // Routes implement docs/api/openapi.yaml. Keep them in sync with the spec.
-func routes(s *Store) http.Handler {
+func routes(s *Store, hub *Hub) http.Handler {
 	mux := http.NewServeMux()
+	mux.Handle("GET /ws", hub)
 
 	mux.HandleFunc("GET /points", func(w http.ResponseWriter, r *http.Request) {
 		q := r.URL.Query()

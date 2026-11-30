@@ -137,6 +137,8 @@ Phase encoding (raw TLD values to `Phase`) is translated once, in the data layer
 
 Choose via URL: `?source=mock|replay|live`. Default for development is `mock`.
 
+> **Backend status (2026-11-30):** built in `server/`, contract in `docs/api/openapi.yaml`. Signals are points with label `traffic lights`; `value` is the raw TLD state (decode to `Phase` in the data layer: 0 off, 1 red, 2 amber, 3 green, 4 redAmber, 5/6 flashing, 9 unknown). Realtime is `GET /ws`: send `{type:"subscribe",labels,bbox}`, receive a `snapshot`, then one `update` per phase change (`prev` included). No replay endpoint yet.
+
 ## What we need from the backend (proposal, to agree with the backend owner)
 
 - `GET /signals?bbox=minLon,minLat,maxLon,maxLat` → `TrafficSignal[]` (or GeoJSON FeatureCollection with the same props). Whole coverage area in one call is also fine; it is small.

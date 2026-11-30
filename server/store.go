@@ -25,13 +25,27 @@ type Point struct {
 	UpdatedAt time.Time `json:"updatedAt"`
 }
 
+// Change is emitted after every mutation that alters a point. Point is nil for deletes.
+type Change struct {
+	ID    string
+	Point *Point
+	Prev  *float64 // previous value, nil if the point is new or deleted
+}
+
 // Store is an in-memory, concurrency-safe point store. Ingesters and the HTTP API both write to it.
 type Store struct {
-	mu     sync.RWMutex
-	points map[string]*Point
+	mu       sync.RWMutex
+	points   map[string]*Point
+	OnChange func(Change) // called outside the lock; set before starting ingesters
 }
 
 func NewStore() *Store { return &Store{points: map[string]*Point{}} }
+
+func (s *Store) emit(c Change) {
+	if s.OnChange != nil {
+		s.OnChange(c)
+	}
+}
 
 func newID() string {
 	b := make([]byte, 6)
@@ -39,24 +53,44 @@ func newID() string {
 	return "p_" + hex.EncodeToString(b)
 }
 
-// Upsert creates or replaces a point with a known id (used by ingesters).
+// Upsert creates or replaces a point with a known id (used by ingesters). Emits only if something changed.
 func (s *Store) Upsert(p Point) {
 	s.mu.Lock()
-	defer s.mu.Unlock()
+	old, existed := s.points[p.ID]
+	if existed && *old == p {
+		s.mu.Unlock()
+		return
+	}
+	var prev *float64
+	if existed {
+		v := old.Value
+		prev = &v
+	}
 	cp := p
 	s.points[p.ID] = &cp
+	s.mu.Unlock()
+	s.emit(Change{ID: p.ID, Point: &p, Prev: prev})
 }
 
 // SetValue updates value and timestamp of an existing point. Returns false if unknown.
+// Emits only when the value actually changes (repeats of the same state are not events).
 func (s *Store) SetValue(id string, v float64, at time.Time) bool {
 	s.mu.Lock()
-	defer s.mu.Unlock()
 	p, ok := s.points[id]
 	if !ok {
+		s.mu.Unlock()
 		return false
 	}
-	p.Value = v
+	prev := p.Value
 	p.UpdatedAt = at
+	if prev == v {
+		s.mu.Unlock()
+		return true
+	}
+	p.Value = v
+	cp := *p
+	s.mu.Unlock()
+	s.emit(Change{ID: id, Point: &cp, Prev: &prev})
 	return true
 }
 
@@ -77,33 +111,36 @@ func (s *Store) Create(in PointInput) Point {
 }
 
 func (s *Store) Replace(id string, in PointInput) (Point, bool) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if _, ok := s.points[id]; !ok {
+	if _, ok := s.Get(id); !ok {
 		return Point{}, false
 	}
 	p := Point{ID: id, Lat: *in.Lat, Lon: *in.Lon, Value: *in.Value, Label: in.Label, UpdatedAt: time.Now().UTC()}
-	s.points[id] = &p
+	s.Upsert(p)
 	return p, true
 }
 
 func (s *Store) Delete(id string) bool {
 	s.mu.Lock()
-	defer s.mu.Unlock()
 	if _, ok := s.points[id]; !ok {
+		s.mu.Unlock()
 		return false
 	}
 	delete(s.points, id)
+	s.mu.Unlock()
+	s.emit(Change{ID: id})
 	return true
 }
 
 type BBox struct{ MinLon, MinLat, MaxLon, MaxLat float64 }
 
 func (b *BBox) contains(p *Point) bool {
+	if b == nil {
+		return true
+	}
 	return p.Lon >= b.MinLon && p.Lon <= b.MaxLon && p.Lat >= b.MinLat && p.Lat <= b.MaxLat
 }
 
-// List returns points sorted by id so pagination by limit is deterministic.
+// List returns points sorted by id so pagination by limit is deterministic. limit <= 0 means no limit.
 func (s *Store) List(label string, bbox *BBox, limit int) []Point {
 	s.mu.RLock()
 	out := make([]Point, 0, 64)
@@ -111,14 +148,14 @@ func (s *Store) List(label string, bbox *BBox, limit int) []Point {
 		if label != "" && p.Label != label {
 			continue
 		}
-		if bbox != nil && !bbox.contains(p) {
+		if !bbox.contains(p) {
 			continue
 		}
 		out = append(out, *p)
 	}
 	s.mu.RUnlock()
 	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
-	if len(out) > limit {
+	if limit > 0 && len(out) > limit {
 		out = out[:limit]
 	}
 	return out

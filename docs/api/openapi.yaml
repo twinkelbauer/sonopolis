@@ -92,6 +92,29 @@ paths:
         "204": { description: Deleted }
         "404": { $ref: "#/components/responses/NotFound" }
 
+  /ws:
+    get:
+      summary: Live point updates over WebSocket
+      operationId: streamPoints
+      description: |
+        Upgrade to a WebSocket (`ws://localhost:8080/ws`). All messages are JSON text frames.
+
+        Client → server: `SubscribeMessage`. Nothing is sent before the first subscribe.
+        Send it again whenever the filter changes (e.g. map `moveend`); each subscribe replaces
+        the previous filter and is answered with a fresh `SnapshotMessage`.
+
+        Server → client:
+        - `SnapshotMessage`: every point matching the filter (no limit).
+        - `UpdateMessage`: a matching point's value changed (pushed live; traffic lights within
+          a second of the phase change). `prev` is the previous value, or null for a new point.
+        - `DeleteMessage`: a point was removed.
+        - `ErrorMessage`: the last client message was invalid.
+
+        Updates are only sent when `value` changes, so for traffic lights each update is one
+        phase change. Clients that cannot keep up are disconnected; reconnect and resubscribe.
+      responses:
+        "101": { description: Switching to the WebSocket protocol }
+
   /labels:
     get:
       summary: List all labels in use
@@ -147,6 +170,52 @@ components:
               type: string
               format: date-time
               readOnly: true
+    SubscribeMessage:
+      type: object
+      required: [type]
+      properties:
+        type: { const: subscribe }
+        labels:
+          type: array
+          items: { type: string }
+          description: Only these labels. Omit for all.
+          example: ["traffic lights"]
+        bbox:
+          type: array
+          items: { type: number }
+          minItems: 4
+          maxItems: 4
+          description: "[minLon, minLat, maxLon, maxLat]. Omit for everywhere."
+          example: [9.98, 53.54, 10.01, 53.56]
+    SnapshotMessage:
+      type: object
+      required: [type, points]
+      properties:
+        type: { const: snapshot }
+        points:
+          type: array
+          items: { $ref: "#/components/schemas/Point" }
+    UpdateMessage:
+      type: object
+      required: [type, point, prev]
+      properties:
+        type: { const: update }
+        point: { $ref: "#/components/schemas/Point" }
+        prev:
+          type: [number, "null"]
+          description: Previous value, null if the point is new.
+    DeleteMessage:
+      type: object
+      required: [type, id]
+      properties:
+        type: { const: delete }
+        id: { type: string }
+    ErrorMessage:
+      type: object
+      required: [type, message]
+      properties:
+        type: { const: error }
+        message: { type: string }
     Error:
       type: object
       required: [message]

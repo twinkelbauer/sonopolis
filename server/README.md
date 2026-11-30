@@ -11,6 +11,23 @@ curl 'localhost:8080/points?label=traffic%20lights&bbox=9.98,53.54,10.01,53.56&l
 
 Add an entry to `sources` in [`sources.go`](sources.go); every entry starts automatically with the server. `Load` runs at startup and every `Every`; `Stream` (optional) starts a live feed (e.g. MQTT). Write points with `store.Upsert` / `store.SetValue`, using your own `label` and id prefix. For SensorThings APIs reuse `fetchAll` and `Location.centroid()` from `sensorthings.go`.
 
+## Live updates: `GET /ws`
+
+WebSocket, protocol in the spec under `/ws`. Short version:
+
+```js
+const ws = new WebSocket('ws://localhost:8080/ws')
+ws.onopen = () => ws.send(JSON.stringify({ type: 'subscribe', labels: ['traffic lights'], bbox: [minLon, minLat, maxLon, maxLat] }))
+ws.onmessage = (e) => {
+  const m = JSON.parse(e.data)
+  if (m.type === 'snapshot') { /* m.points: all matching points */ }
+  if (m.type === 'update')   { /* m.point (new value), m.prev (old value) → one phase change */ }
+}
+// on map moveend: send another subscribe with the new bbox → fresh snapshot
+```
+
+Measured 2026-11-30 evening: inner-city viewport ≈ 1.5k lights, ~3 phase changes/s; whole city ≈ 20k points, ~165 updates/s.
+
 ## Labels
 
 | label | source | one point per | `value` | `updatedAt` |
