@@ -17,7 +17,8 @@ export type ParamSpec =
     }
   | { type: 'select'; key: string; label: string; options: readonly string[]; default: string }
   /** Step grid. Value is a string with one char per step: 'x' = on, '.' = off. Rendered as a row of toggles. */
-  | { type: 'steps'; key: string; label: string; default: string }
+  /** `hint` (full name) also makes the rack show `label` in front of the row. */
+  | { type: 'steps'; key: string; label: string; hint?: string; default: string }
 
 /**
  * Describes a live visualisation. Like ParamSpec, these hold only data: the rack draws them

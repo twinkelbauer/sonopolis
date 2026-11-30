@@ -45,7 +45,8 @@
 .rack-share:hover { border-color: #ffb21d; }
 .clock-bpm { width: 44px; background: #1b1e24; color: #e7ebf2; border: 1px solid #3d4350; border-radius: 2px; font: inherit; padding: 1px 3px; }
 
-.device-steps { padding: 6px 8px 0; }
+.device-steps { padding: 6px 8px 0; display: flex; align-items: center; gap: 6px; }
+.steps-label { width: 20px; flex: none; font: 10px/1 ui-monospace, monospace; color: #8a909c; }
 .steps { display: flex; gap: 2px; }
 .step { width: 16px; height: 16px; padding: 0; border-radius: 2px; border: 1px solid #3d4350; background: #1b1e24; cursor: pointer; }
 .step.beat { border-color: #5a6170; }

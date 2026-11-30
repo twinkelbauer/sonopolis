@@ -122,7 +122,8 @@ function DeviceCard(props: { d: RackDevice; chain: string; index: number; count:
       {d.def.params.map(
         (p) =>
           p.type === 'steps' && (
-            <div key={p.key} className="device-steps">
+            <div key={p.key} className="device-steps" title={p.hint}>
+              {p.hint && <span className="steps-label">{p.label}</span>}
               <StepGrid
                 value={d.values[p.key] as string}
                 onChange={(v) => ops.setParam(d.uid, p.key, v)}

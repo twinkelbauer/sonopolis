@@ -12,14 +12,14 @@ import type { DeviceDef, ParamSpec, ParamValue } from './types'
 const BASE = 'https://raw.githubusercontent.com/ritchse/tidal-drum-machines/main/machines/RolandTR909/'
 
 const LANES = [
-  { key: 'bd', file: 'rolandtr909-bd/Bassdrum-01.wav', pattern: 'x...x...x...x...' },
-  { key: 'sd', file: 'rolandtr909-sd/sd01.wav', pattern: '................' },
-  { key: 'cp', file: 'rolandtr909-cp/cp01.wav', pattern: '....x.......x...' },
-  { key: 'hh', file: 'rolandtr909-hh/hh01.wav', pattern: '..x...x...x...x.' },
-  { key: 'oh', file: 'rolandtr909-oh/oh01.wav', pattern: '................' },
-  { key: 'lt', file: 'rolandtr909-lt/lt01.wav', pattern: '................' },
-  { key: 'rim', file: 'rolandtr909-rim/rs01.wav', pattern: '................' },
-  { key: 'rd', file: 'rolandtr909-rd/rd01.wav', pattern: '................' },
+  { key: 'bd', name: 'Bass drum', file: 'rolandtr909-bd/Bassdrum-01.wav', pattern: 'x...x...x...x...' },
+  { key: 'sd', name: 'Snare drum', file: 'rolandtr909-sd/sd01.wav', pattern: '................' },
+  { key: 'cp', name: 'Clap', file: 'rolandtr909-cp/cp01.wav', pattern: '....x.......x...' },
+  { key: 'hh', name: 'Closed hi-hat', file: 'rolandtr909-hh/hh01.wav', pattern: '..x...x...x...x.' },
+  { key: 'oh', name: 'Open hi-hat', file: 'rolandtr909-oh/oh01.wav', pattern: '................' },
+  { key: 'lt', name: 'Low tom', file: 'rolandtr909-lt/lt01.wav', pattern: '................' },
+  { key: 'rim', name: 'Rimshot', file: 'rolandtr909-rim/rs01.wav', pattern: '................' },
+  { key: 'rd', name: 'Ride cymbal', file: 'rolandtr909-rd/rd01.wav', pattern: '................' },
 ] as const
 
 const SOURCES = ['none', ...SIGNAL_NAMES] as const
@@ -28,7 +28,8 @@ const STEPS = 16
 const laneParams: ParamSpec[] = LANES.map((l) => ({
   type: 'steps',
   key: l.key,
-  label: l.key.toUpperCase(),
+  label: l.key,
+  hint: l.name,
   default: l.pattern,
 }))
 
