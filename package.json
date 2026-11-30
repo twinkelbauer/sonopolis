@@ -6,7 +6,8 @@
   "scripts": {
     "predev": "node scripts/ensure-deps.mjs",
     "dev": "node scripts/dev.mjs",
-    "dev:docker": "$(command -v docker || command -v podman) compose watch",
+    "dev:docker": "$(command -v docker || command -v podman) compose -f compose.yaml -f compose.dev.yaml watch",
+    "start:docker": "$(command -v docker || command -v podman) compose up --build -d",
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
     "preview": "vite preview",

@@ -1,16 +1,15 @@
-# Dev image for the Vite dev server. Runs entirely as the unprivileged `node` user.
-FROM node:22-alpine
-
+# Release image: production Vite build served by nginx (gzip, immutable caching, /api proxy to the Go backend).
+# Dev image with hot reload lives in Dockerfile.dev (npm run dev:docker).
+FROM node:22-alpine AS build
 WORKDIR /app
-# Deps come from `npm ci` below; skip scripts/ensure-deps.mjs on `npm run dev`.
 ENV SKIP_ENSURE_DEPS=1
-RUN chown node:node /app
-USER node
+COPY package.json package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY . .
+RUN npm run build
 
-COPY --chown=node:node package.json package-lock.json ./
-RUN npm ci
-
-COPY --chown=node:node . .
-
-EXPOSE 5173
-CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0", "--port", "5173", "--strictPort"]
+# Unprivileged nginx: runs as non-root and listens on 8080.
+FROM nginxinc/nginx-unprivileged:1.27-alpine
+COPY deploy/nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=build /app/dist /usr/share/nginx/html
+EXPOSE 8080

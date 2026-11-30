@@ -7,7 +7,8 @@ Hamburg open data → granular/ambient synths + a live map of Hamburg's traffic 
 ```bash
 npm install
 npm run dev        # http://localhost:5173
-npm run dev:docker # same, in Docker; syncs/restarts on file changes
+npm run dev:docker   # same, in Docker; syncs/restarts on file changes
+npm run start:docker # release build (nginx + backend) for demos: http://localhost:5173
 npm run typecheck  # run before pushing
 ```
 

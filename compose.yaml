@@ -1,45 +1,19 @@
-# Rootless-friendly: no privileged ports, no extra capabilities, container runs as non-root.
-# Start with: npm run dev:docker   (= docker compose watch; PORT=5174 to change the host port).
-# App logs: docker compose logs -f app
+# Release setup: optimized production build of the frontend (nginx) + Go backend.
+# Start with: docker compose up --build -d   → http://localhost:5173 (PORT=5174 to change the host port).
+# Dev with hot reload instead: npm run dev:docker (adds compose.dev.yaml on top of this file).
+# Rootless-friendly: no privileged ports, no extra capabilities, containers run as non-root.
 services:
   app:
     build: .
-    image: sonopolis-dev
-    user: node
+    image: sonopolis-app
     ports:
-      - "${PORT:-5173}:5173"
-    environment:
-      # File events don't reliably cross the VM boundary on macOS; poll instead.
-      CHOKIDAR_USEPOLLING: "true"
-      # Vite proxies /api (incl. the /api/ws WebSocket) to the backend container.
-      BACKEND_URL: http://server:8080
-    # `compose watch` keeps the container in sync with the file tree (node_modules stays inside the image).
-    develop:
-      watch:
-        # Source: copied in, Vite hot-reloads.
-        - action: sync
-          path: ./src
-          target: /app/src
-        - action: sync
-          path: ./index.html
-          target: /app/index.html
-        # Config and dev scripts: copied in, container restarts.
-        - action: sync+restart
-          path: ./vite.config.ts
-          target: /app/vite.config.ts
-        - action: sync+restart
-          path: ./tsconfig.json
-          target: /app/tsconfig.json
-        - action: sync+restart
-          path: ./scripts
-          target: /app/scripts
-        # Dependencies / image: rebuild the image and recreate the container.
-        - action: rebuild
-          path: ./package.json
-        - action: rebuild
-          path: ./package-lock.json
-        - action: rebuild
-          path: ./Dockerfile
+      - "${PORT:-5173}:8080"
+    depends_on:
+      - server
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
     cap_drop:
       - ALL
     security_opt:

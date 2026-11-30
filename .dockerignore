@@ -5,3 +5,5 @@ dist
 *.local
 Dockerfile
 compose.yaml
+Dockerfile.dev
+compose.dev.yaml
