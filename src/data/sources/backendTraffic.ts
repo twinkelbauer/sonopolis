@@ -22,6 +22,8 @@ interface Point {
   value: number
   label: string
   kind?: string
+  intersection?: string
+  group?: string
   updatedAt: string
 }
 
@@ -51,6 +53,8 @@ const toSignal = (p: Point): TrafficSignal => ({
   lon: p.lon,
   lat: p.lat,
   kind: asKind(p.kind),
+  intersectionId: p.intersection || undefined,
+  groupId: p.group || undefined,
   phase: decodePhase(p.value),
 })
 

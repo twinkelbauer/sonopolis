@@ -19,6 +19,8 @@ export interface TrafficSignal {
   lat: number
   kind: SignalKind
   intersectionId?: string
+  /** Signal group ("<intersection>:<group>"); all lanes of a group switch together */
+  groupId?: string
   /** Last known phase */
   phase: Phase
 }
