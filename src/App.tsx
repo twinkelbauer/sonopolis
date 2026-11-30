@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { startAudio } from './audio/engine'
+import { DeviceRack } from './audio/rack/DeviceRack'
 import { startData } from './data'
 import { DebugPanel } from './ui/DebugPanel'
 import { EnterScreen } from './ui/EnterScreen'
@@ -12,6 +13,7 @@ export function App() {
     <>
       <Scene />
       <DebugPanel />
+      <DeviceRack />
       <EnterScreen onEnter={startAudio} />
     </>
   )

@@ -4,6 +4,12 @@ import { VOICES } from './voices'
 
 let started = false
 
+let resolveMaster!: (node: Tone.ToneAudioNode) => void
+const masterInput = new Promise<Tone.ToneAudioNode>((r) => (resolveMaster = r))
+
+/** Input of the master FX chain. Resolves once startAudio() has run. Rack devices connect here. */
+export const getMasterInput = () => masterInput
+
 /** Must be called from a user gesture (click). */
 export async function startAudio() {
   if (started) return
@@ -11,6 +17,7 @@ export async function startAudio() {
   await Tone.start()
 
   const fx = await createFxChain()
+  resolveMaster(fx.input)
   const voices = await Promise.all(VOICES.map((make) => make()))
   voices.forEach((v) => v.output.connect(fx.input))
 

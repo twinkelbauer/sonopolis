@@ -1,0 +1,49 @@
+.rack {
+  position: fixed; left: 0; right: 0; bottom: 0; height: 168px;
+  background: #16181d; border-top: 1px solid #2c3039;
+  font: 11px/1.2 system-ui, sans-serif; color: #c9ced8; user-select: none;
+}
+.rack-chain { display: flex; align-items: stretch; gap: 6px; height: 100%; padding: 8px; box-sizing: border-box; overflow-x: auto; }
+
+.device { display: flex; flex-direction: column; background: #262a32; border: 1px solid #343944; border-radius: 3px; flex: none; }
+.device-off .device-body { opacity: 0.35; }
+.device-header { display: flex; align-items: center; gap: 6px; padding: 3px 6px; background: #313641; border-bottom: 1px solid #3d4350; }
+.device-name { flex: 1; font-weight: 600; letter-spacing: 0.03em; }
+.device-power { width: 11px; height: 11px; border-radius: 50%; border: 1px solid #000a; background: #4a4f5a; padding: 0; cursor: pointer; }
+.device-power.on { background: #ffb21d; box-shadow: 0 0 5px #ffb21d88; }
+.device-close { background: none; border: none; color: #8a909c; font-size: 15px; line-height: 1; cursor: pointer; padding: 0 2px; }
+.device-close:hover { color: #fff; }
+.device-body { display: flex; align-items: center; gap: 4px; padding: 6px 8px; flex: 1; }
+
+.knob, .chooser { display: flex; flex-direction: column; align-items: center; gap: 3px; width: 56px; }
+.chooser { width: 76px; }
+.knob svg { cursor: ns-resize; touch-action: none; }
+.knob-label { color: #9aa1ad; }
+.knob-readout { color: #e7ebf2; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.knob-track, .knob-value { fill: none; stroke-width: 3.5; stroke-linecap: round; }
+.knob-track { stroke: #3d4350; }
+.knob-value { stroke: #ffb21d; }
+.knob-needle { stroke: #e7ebf2; stroke-width: 2; stroke-linecap: round; }
+.chooser select {
+  width: 100%; background: #1b1e24; color: #e7ebf2; border: 1px solid #3d4350; border-radius: 2px;
+  font: inherit; padding: 2px; cursor: pointer;
+}
+
+.rack-add-wrap { position: relative; display: flex; align-items: center; gap: 10px; padding: 0 8px; flex: none; }
+.rack-add {
+  width: 36px; height: 36px; border-radius: 3px; border: 1px dashed #4a5060; background: #1d2027;
+  color: #c9ced8; font-size: 20px; cursor: pointer;
+}
+.rack-add:hover { border-color: #ffb21d; color: #ffb21d; }
+.rack-hint { color: #6b7280; }
+.rack-menu {
+  position: absolute; left: 8px; bottom: calc(50% + 24px); min-width: 220px; z-index: 1;
+  display: flex; flex-direction: column; background: #262a32; border: 1px solid #3d4350; border-radius: 3px;
+  box-shadow: 0 6px 20px #0008;
+}
+.rack-menu button {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left;
+  background: none; border: none; color: inherit; font: inherit; padding: 7px 10px; cursor: pointer;
+}
+.rack-menu button:hover { background: #ffb21d22; }
+.rack-menu span { color: #8a909c; }

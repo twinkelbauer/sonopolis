@@ -2,9 +2,19 @@
 
 **Reads:** `getSignal()` · **Entry:** `engine.ts` → `startAudio()` (called on the enter click)
 
-Signal flow: `voices/* → fx/chain.ts (filter → FeedbackDelay → Reverb 14s → Limiter) → speakers`
+Signal flow: `voices/* + rack devices → fx/chain.ts (filter → FeedbackDelay → Reverb 14s → Limiter) → speakers`
 
-- **New sound source:** create `voices/<name>.ts` that returns a `Voice` (`{ output, update }`), then add one line to `voices/index.ts`.
+## Device rack (Ableton-style, docked at the bottom)
+
+`rack/DeviceRack.tsx` starts empty. The "+" button adds devices from `devices/index.ts`. Each device gets a header with an on/off switch and a remove button, plus knobs and choosers generated from its param specs. Knobs: drag up or down, hold Shift for fine control, double-click to reset.
+
+- **New device:** create `devices/<name>.ts` exporting a `DeviceDef` (`params` + `create()` → `{ output, set, dispose }`), then add one line to `devices/index.ts`. Devices contain no UI code; the rack renders them from `params`.
+- `devices/lfoSynth.ts`: drone oscillator → lowpass → amp, with an LFO targeting pitch, filter or amp.
+- Rack devices connect to `getMasterInput()` from `engine.ts`.
+
+## Always-on voices
+
+- **New voice:** create `voices/<name>.ts` that returns a `Voice` (`{ output, update }`), then add one line to `voices/index.ts`. The list is empty for now so the rack starts silent. `voices/granular.ts` (ambient pad) is ready to re-enable.
 - **Mappings:** set them inside each `update()`, which runs 20x/s. Use `param.rampTo(v, 0.1)` for Tone signals and plain assignment for numbers.
 - `voices/granular.ts` renders its own chord with `Tone.Offline`. For real samples, put files in `public/samples/` and use `url: '/samples/x.wav'`.
 - Upgrade path: custom granular/reverb as AudioWorklets (Faust → WASM) when Tone isn't enough.
