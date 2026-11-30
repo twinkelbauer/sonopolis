@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react'
+import { emitEnter } from '../core/app'
 import { ShaderCanvas } from './fx/ShaderCanvas'
 import { splashRingSpeed, splashRingsFrag } from './fx/splashRings'
 
@@ -58,6 +59,7 @@ export function EnterScreen({ onEnter }: { onEnter: () => Promise<void> }) {
             }
             leavingSince.current = performance.now()
             setState('leaving')
+            emitEnter()
             setTimeout(() => setState('done'), EXIT_MS)
           }}
         >

@@ -22,6 +22,7 @@ Rule: `audio/`, `visuals/` and `ui/` never import from `data/`. Everything goes 
 - `cars.ts`: car counting stations (~830 infrared detectors), latest 5-minute vehicle count each.
   - `setCarCounters(list)`: data writes (merged by id), `getCarCounters()`, `onCarsChanged(cb)`
   - `carLoad(count)`: raw count to 0..1 (sqrt, full at `CAR_COUNT_FULL` = 250)
+- `app.ts`: app lifecycle. `emitEnter()` (ui, when the splash exits), `onEnter(cb)` (e.g. visuals zoom the map in).
 - `viewport.ts`: what the map shows, written by visuals.
   - `viewport.getState()` / `viewport.subscribe(fn)` outside React, `useViewport(selector)` in React
   - `visibleIds`: lights on screen (data subscribes to these), `audible`: zoomed in enough and at most `MAX_AUDIBLE` visible

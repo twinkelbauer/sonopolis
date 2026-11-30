@@ -61,6 +61,7 @@ Tip: prototype shaders on shadertoy.com; `iTime` maps to `uTime`, `iResolution.x
 
 - Background shader `src/ui/fx/splashRings.ts`: sound-wave rings that drift out slowly with a soft ease-out, a breathing ring hugging the title, a ripple field and a center bloom. Parallax follows the pointer.
 - On enter, `uBurst` ramps 0 to 1 over `EXIT_MS`: rings blow outward and the overlay fades to reveal the map. The ring clock `uPhase` is advanced in JS (`splashRingSpeed`) so speeding it up does not make rings jump.
+- At the same moment the splash calls `emitEnter()` (`src/core/app.ts`) and the map eases in by `ENTER_ZOOM_OFFSET` over `ENTER_ZOOM_MS` (`src/visuals/map/config.ts`).
 - Title letters drop in one by one with a squash-and-stretch bounce, then float; the button has two "ping" rings. All CSS.
 
 ## Performance notes

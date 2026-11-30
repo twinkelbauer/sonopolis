@@ -6,6 +6,10 @@ export const BASEMAP_STYLE = 'https://basemaps.cartocdn.com/gl/dark-matter-gl-st
 /** Hamburg Rathaus, inside TLD coverage. */
 export const INITIAL_VIEW = { longitude: 9.9937, latitude: 53.5503, zoom: 15 }
 
+/** On enter the map starts this much zoomed out and eases in to INITIAL_VIEW, in sync with the splash exit. */
+export const ENTER_ZOOM_OFFSET = 0.6
+export const ENTER_ZOOM_MS = 1800
+
 export const PHASE_COLORS: Record<Phase, string> = {
   green: '#2bff88',
   amber: '#ffb020',
