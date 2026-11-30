@@ -2,7 +2,7 @@ import * as Tone from 'tone'
 import { getSignalById, onPhaseChange } from '../../core/traffic'
 import { createDeduper, setFocusSize } from '../../core/listening'
 import { screenPosition } from '../../core/viewport'
-import { GATES, gateGain, voiceId } from '../gate'
+import { GATES, gateGain, SCREEN_FOCUS, voiceId } from '../gate'
 import { isChordTone, noteFor } from '../harmony'
 import { db, fixed, int, pct, sec } from './format'
 import type { DeviceDef, ParamValue } from './types'
@@ -15,7 +15,7 @@ const SCALES: Record<string, number[]> = {
   'whole tone': [0, 2, 4, 6, 8, 10],
 }
 /** At most this many notes per window, so a burst of phase changes doesn't flood the synth. */
-const MAX_NOTES = 8
+const MAX_NOTES = 12
 const WINDOW_MS = 250
 
 /** Stable hash of a signal id (FNV-1a), so each light keeps its pitch across sessions. */
@@ -77,7 +77,7 @@ export const signalBells: DeviceDef = {
         modulationEnvelope: { attack: 0.002, decay: n('decay') * 0.6, sustain: 0, release: n('decay') * 0.5 },
       })
       out.volume.rampTo(n('volume'), 0.05)
-      setFocusSize(n('focus'))
+      setFocusSize(v.gate === 'screen' ? SCREEN_FOCUS : n('focus'))
     }
 
     apply()
