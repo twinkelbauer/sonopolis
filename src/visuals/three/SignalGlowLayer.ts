@@ -246,8 +246,9 @@ export function createSignalGlowLayer(settings: SignalGlowSettings): CustomLayer
       const fade = closeUpMix(zoom)
       if (fade <= 0 || !mesh) return
 
-      // MVP (mercator 0..1 -> clip) times a translation to the local origin, in float64.
-      relMatrix.fromArray(options.modelViewProjectionMatrix as unknown as number[])
+      // mainMatrix (mercator 0..1 -> clip) times a translation to the local origin, in float64.
+      // Not modelViewProjectionMatrix: in MapLibre 5 that one expects world pixels, not mercator 0..1.
+      relMatrix.fromArray(options.defaultProjectionData.mainMatrix as unknown as number[])
       translate.makeTranslation(origin.x, origin.y, 0)
       uniforms.uMatrix.value.multiplyMatrices(relMatrix, translate)
 
